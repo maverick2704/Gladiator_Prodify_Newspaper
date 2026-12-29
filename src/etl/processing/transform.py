@@ -2,16 +2,18 @@
 
 import re
 from collections import defaultdict
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
+
+UTC = timezone.utc
 
 from .anomalies import record_findings
 from .clean import boolean, integer, login, repository, team_name, text, unique_slugs
-from .config import (
+from ..config import (
     CAPACITY, COMMITS, COST, EXCEL, FLOW, HOLIDAY, PRIORITIES, PRS, STATES, USAGE,
 )
-from .extract_excel import extract_excel
-from .extract_json import decode, extract_json
-from .logging_utils import Issues, Record, Source, at, check
+from ..extraction.extract_excel import extract_excel
+from ..extraction.extract_json import decode, extract_json
+from ..logging_utils import Issues, Record, Source, at, check
 from .profile import read_files
 
 MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}

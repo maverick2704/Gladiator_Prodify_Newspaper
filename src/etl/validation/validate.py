@@ -9,12 +9,12 @@ from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
 
-from etl.clean import team_name, text
-from etl.config import (
-    CAPACITY, COST, DATA, DATABASE, EXPECTED_ROWS, HOLIDAY, SCHEMA, STATES,
+from ..processing.clean import team_name, text
+from ..config import (
+    CAPACITY, COST, DATA, DATABASE, EXPECTED_ROWS, HOLIDAY, REPORT_VIEWS, SCHEMA, STATES,
 )
-from etl.logging_utils import Source, at, check, log_failure
-from etl.transform import ACTIVITY_COLUMNS, COST_COLUMNS, Pack, parse_date, sprint_id
+from ..logging_utils import Source, at, check, log_failure, log_path
+from ..processing.transform import ACTIVITY_COLUMNS, COST_COLUMNS, Pack, parse_date, sprint_id
 
 NET = {22: 30529.61, 23: 11633.99, 24: 16941.00}
 COMMITS_BY_SPRINT = {22: (66, 211888, 30877), 23: (71, 2613891, 32899), 24: (48, 60151, 9376)}
@@ -38,6 +38,7 @@ def schema_check(db):
     with closing(sqlite3.connect(":memory:")) as reference:
         reference.execute("PRAGMA foreign_keys = ON")
         reference.executescript(SCHEMA.read_text(encoding="utf-8"))
+        reference.executescript(REPORT_VIEWS.read_text(encoding="utf-8"))
         expected = reference.execute(catalog).fetchall()
     actual = db.execute(catalog).fetchall()
     check(actual == expected, "Database tables, constraints or indexes differ from schema.sql")
@@ -295,7 +296,7 @@ def main():
     try:
         counts = validate(args.data, args.db)
     except Exception as exc:
-        log = args.db.with_name("etl_errors.log")
+        log = log_path(args.db)
         if not log.resolve().is_relative_to(args.data.resolve()) and log.resolve() != args.db.resolve():
             log_failure(log, exc, args.db)
         print(f"Validation failed: {exc}", file=sys.stderr)

@@ -10,9 +10,9 @@ from collections import defaultdict
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parent
-SCHEMA = ROOT / "prodify-etl" / "schema.sql"
-OUTPUT = ROOT / "database-schema.svg"
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA = ROOT / "database" / "sql" / "schema.sql"
+OUTPUT = ROOT / "docs" / "database" / "database-schema.svg"
 
 GROUPS = {
     "Core": (
@@ -126,7 +126,7 @@ def make_dot(details: dict) -> str:
         'ranksep="1.0", splines=polyline, outputorder=edgesfirst, '
         'fontname="DejaVu Sans", fontcolor="#243548", '
         f'label="PRODIFY DATABASE SCHEMA\\n{len(details)} tables · PK primary key · FK foreign key · '
-        'UQ unique · NN not null\\nSource: prodify-etl/schema.sql", labelloc=t, fontsize=18];',
+        'UQ unique · NN not null\\nSource: database/sql/schema.sql", labelloc=t, fontsize=18];',
         '  node [shape=plain, fontname="DejaVu Sans", fontsize=10];',
         '  edge [color="#9aaabd", penwidth=1.2, arrowsize=0.6, arrowhead=vee];',
     ]

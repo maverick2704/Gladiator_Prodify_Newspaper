@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = ROOT / "schema.sql"
-DATA = Path("data")
-DATABASE = Path("prodify.db")
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA = ROOT / "database" / "sql" / "schema.sql"
+REPORT_VIEWS = ROOT / "database" / "sql" / "report_views.sql"
+DATA = ROOT / "data" / "raw"
+DATABASE = ROOT / "data" / "processed" / "prodify.db"
 AS_OF = "2026-12-24"
 EXCEL = "Project_data.xlsx"
 PRS = "github_pull_requests.json"

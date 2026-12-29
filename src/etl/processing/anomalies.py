@@ -4,8 +4,8 @@ from collections import defaultdict
 from datetime import datetime
 
 from .clean import login, team_name
-from .config import EXCEL, PRS, USAGE
-from .logging_utils import Source, check
+from ..config import EXCEL, PRS, USAGE
+from ..logging_utils import Source, check
 
 
 def key(r):

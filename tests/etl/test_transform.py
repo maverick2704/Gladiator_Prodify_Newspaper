@@ -1,8 +1,8 @@
 import pytest
 
-from etl.clean import boolean, integer, login, repository, team_name, text, unique_slugs
-from etl.extract_json import decode
-from etl.transform import event_time, intervals, parse_date, sprint_costs, sprint_id, timestamp
+from src.etl.processing.clean import boolean, integer, login, repository, team_name, text, unique_slugs
+from src.etl.extraction.extract_json import decode
+from src.etl.processing.transform import event_time, intervals, parse_date, sprint_costs, sprint_id, timestamp
 
 
 def test_names_logins_and_exact_match_only():

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from .config import AS_OF, DATA, DATABASE
-from .load import run
+from .loading.load import run
 
 
 def main():

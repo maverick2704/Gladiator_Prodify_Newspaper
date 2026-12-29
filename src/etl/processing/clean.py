@@ -3,7 +3,7 @@
 import re
 from collections import defaultdict
 
-from .config import REPO_PREFIX, TEAM_ALIASES
+from ..config import REPO_PREFIX, TEAM_ALIASES
 
 
 def text(value, *placeholders):

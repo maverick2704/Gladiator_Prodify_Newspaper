@@ -3,12 +3,12 @@ from contextlib import closing
 
 import pytest
 
-from etl.config import ROOT, SCHEMA
-from etl.load import run
-from etl.logging_utils import DataError, Record, Source
-from validate import compare_table, validate
+from src.etl.config import ROOT, SCHEMA
+from src.etl.loading.load import run
+from src.etl.logging_utils import DataError, Record, Source
+from src.etl.validation.validate import compare_table, validate
 
-DATA = ROOT / "data"
+DATA = ROOT / "data" / "raw"
 
 
 @pytest.fixture(scope="module")
@@ -19,7 +19,7 @@ def built(tmp_path_factory):
 
 
 def test_schema_verbatim():
-    ddl = (ROOT / "report.md").read_bytes().split(b"```sql\n", 1)[1].split(b"```", 1)[0]
+    ddl = (ROOT / "docs" / "database" / "report.md").read_bytes().split(b"```sql\n", 1)[1].split(b"```", 1)[0]
     assert SCHEMA.read_bytes() == ddl
 
 
@@ -32,7 +32,7 @@ def test_full_validation_and_preserved_anomalies(built):
         def one(sql):
             return conn.execute(sql).fetchone()[0]
 
-        assert one("SELECT count(*) FROM sqlite_master WHERE type='view'") == 0
+        assert one("SELECT count(*) FROM sqlite_master WHERE type='view'") == 6
         assert one("SELECT count(*) FROM team WHERE project_id IS NULL AND organization_id IS NULL") == 16
         assert one("SELECT count(*) FROM work_item WHERE story_points IS NULL") == 725
         assert one("SELECT count(*) FROM work_item WHERE tested_by IS NOT NULL") == 0

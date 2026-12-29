@@ -6,11 +6,11 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-from validate import validate_connection
+from ..validation.validate import validate_connection
 
-from .config import AS_OF, SCHEMA
-from .logging_utils import Record, Source, at, check, log_failure, now
-from .transform import Pack
+from ..config import AS_OF, REPORT_VIEWS, SCHEMA
+from ..logging_utils import Record, Source, at, check, log_failure, log_path, now
+from ..processing.transform import Pack
 
 # Section 8.3. Each batch uses one parameterized executemany.
 ORDER = (
@@ -65,6 +65,7 @@ def build(temp, data, as_of):
         conn.execute("PRAGMA foreign_keys = ON")
         with at(Source(SCHEMA.name)):
             conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+            conn.executescript(REPORT_VIEWS.read_text(encoding="utf-8"))
         check(conn.execute("PRAGMA foreign_keys").fetchone() == (1,), "Foreign keys are disabled")
         conn.execute("BEGIN")
         try:
@@ -82,13 +83,14 @@ def build(temp, data, as_of):
 def run(data: Path, db: Path, as_of: str = AS_OF):
     data, db = Path(data), Path(db)
     temp = db.with_name(db.name + ".tmp")
-    log = db.with_name("etl_errors.log")
+    log = log_path(db)
     for path in (db, temp, log):
         check(not path.resolve().is_relative_to(data.resolve()), f"Output inside data folder: {path}")
         check(not path.is_symlink(), f"Output cannot be a symbolic link: {path}")
     check(db != log, "Database and error log must be distinct")
     created = False
     try:
+        log.parent.mkdir(parents=True, exist_ok=True)
         log.touch(exist_ok=True)
         check(date.fromisoformat(as_of).isoformat() == as_of, "Use --as-of YYYY-MM-DD")
         # Exclusive creation prevents two writers from sharing a temporary DB.

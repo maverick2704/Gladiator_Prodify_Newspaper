@@ -2,8 +2,8 @@
 
 import json
 
-from .config import COMMITS, COST, PRS, USAGE
-from .logging_utils import Source, at, check
+from ..config import COMMITS, COST, PRS, USAGE
+from ..logging_utils import Source, at, check
 
 FIELDS = {
     PRS: "description window time_units teams pr_count prs",

@@ -3,8 +3,10 @@
 import json
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
+from datetime import datetime, timezone
+
+UTC = timezone.utc
 
 
 def now():
@@ -60,8 +62,17 @@ def log_failure(path: Path, error, fallback):
         "time": now(), "file": src.file, "sheet": src.sheet, "row": src.row,
         "raw_record": src.raw, "exception": f"{type(error).__name__}: {error}",
     }
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as stream:
         print(json.dumps(entry, ensure_ascii=False, default=str), file=stream)
+
+
+def log_path(db: Path) -> Path:
+    from .config import DATABASE, ROOT
+
+    if db.resolve() == DATABASE.resolve():
+        return ROOT / "logs" / "etl_errors.log"
+    return db.parent / "logs" / "etl_errors.log"
 
 
 class Issues:

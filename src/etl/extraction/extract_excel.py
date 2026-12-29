@@ -5,10 +5,10 @@ from io import BytesIO
 
 from openpyxl import load_workbook
 
-from .clean import text
-from .config import EXCEL, SHEET_ROWS
-from .logging_utils import Record, Source, at, check
-from .profile import check_header, check_sheets
+from ..processing.clean import text
+from ..config import EXCEL, SHEET_ROWS
+from ..logging_utils import Record, Source, at, check
+from ..processing.profile import check_header, check_sheets
 
 
 def extract_excel(raw):

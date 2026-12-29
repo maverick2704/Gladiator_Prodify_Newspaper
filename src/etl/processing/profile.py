@@ -3,8 +3,8 @@
 from hashlib import sha256
 from pathlib import Path
 
-from .config import CAPACITY, FLOW, HASH_PREFIXES, SHEET_ROWS
-from .logging_utils import Source, at, check
+from ..config import CAPACITY, FLOW, HASH_PREFIXES, SHEET_ROWS
+from ..logging_utils import Source, at, check
 
 # Section 7, in source column order
 HEADERS = {

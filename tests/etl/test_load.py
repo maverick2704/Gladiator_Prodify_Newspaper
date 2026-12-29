@@ -7,11 +7,11 @@ from contextlib import closing
 
 import pytest
 
-from etl import load
-from etl.config import EXPECTED_ROWS, PRS, ROOT
-from etl.logging_utils import DataError, Record, Source
+from src.etl.loading import load
+from src.etl.config import EXPECTED_ROWS, PRS, ROOT
+from src.etl.logging_utils import DataError, Record, Source
 
-DATA = ROOT / "data"
+DATA = ROOT / "data" / "raw"
 
 
 def test_repeatable_refresh(tmp_path):
@@ -20,6 +20,7 @@ def test_repeatable_refresh(tmp_path):
     with closing(sqlite3.connect(db)) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
         old = conn.execute("SELECT * FROM team ORDER BY team_id").fetchall()
+        assert conn.execute("SELECT count(*) FROM report_completed_item").fetchone() == (1033,)
     second = load.run(DATA, db)
     assert first == second
     assert all(second[k] == n for k, n in EXPECTED_ROWS.items())
@@ -27,6 +28,7 @@ def test_repeatable_refresh(tmp_path):
         conn.execute("PRAGMA foreign_keys = ON")
         assert conn.execute("SELECT * FROM team ORDER BY team_id").fetchall() == old
         assert conn.execute("SELECT count(*) FROM etl_load_run").fetchone() == (1,)
+        assert conn.execute("SELECT count(*) FROM report_completed_item").fetchone() == (1033,)
     assert not (tmp_path / "prodify.db.tmp").exists()
 
 
@@ -51,7 +53,7 @@ def test_validation_failure_rolls_back_and_keeps_existing_db(tmp_path, monkeypat
     assert "ROLLBACK" in statements
     assert db.read_bytes() == old
     assert not (tmp_path / "prodify.db.tmp").exists()
-    assert "forced validation" in (tmp_path / "etl_errors.log").read_text()
+    assert "forced validation" in (tmp_path / "logs" / "etl_errors.log").read_text()
 
 
 def test_corrupted_input_returns_nonzero_and_logs(tmp_path):
@@ -59,10 +61,10 @@ def test_corrupted_input_returns_nonzero_and_logs(tmp_path):
     shutil.copytree(DATA, data)
     (data / PRS).write_text('{"prs": [', encoding="utf-8")
     db = tmp_path / "prodify.db"
-    result = subprocess.run([sys.executable, "-m", "etl", "--data", str(data), "--db", str(db)],
+    result = subprocess.run([sys.executable, "-m", "src.etl", "--data", str(data), "--db", str(db)],
                             cwd=ROOT, capture_output=True, text=True)
     assert result.returncode != 0
-    entry = json.loads((tmp_path / "etl_errors.log").read_text())
+    entry = json.loads((tmp_path / "logs" / "etl_errors.log").read_text())
     assert entry["file"] == PRS and "SHA-256 mismatch" in entry["exception"]
     assert "sha256" in entry["raw_record"]
     assert not db.exists() and not (tmp_path / "prodify.db.tmp").exists()

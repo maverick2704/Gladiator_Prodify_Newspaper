@@ -1,5 +1,7 @@
 # Prodify data pack: analysis and ETL specification (SQLite)
 
+> This records the original ETL phase. The current layout keeps the schema and reporting views in `database/sql/`, validation in `src/etl/validation/`, and errors in `logs/`. Reporting views were added after the initial phase described below.
+
 **Audience:** Codex (implements cleaning and loading) and Aayush (reviews).
 **Goal:** one SQLite database, `prodify.db`, holding cleaned, traceable data. **No SQL views, no UI, no newspaper logic in this phase.**
 **Analysis basis:** every row of every sheet and every record of every JSON file was checked by script. The schema in section 6 was test-loaded in memory with a throwaway loader: all constraints passed, `foreign_key_check` returned no rows, and the row counts in section 10 are the counts produced.
