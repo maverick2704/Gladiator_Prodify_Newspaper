@@ -13,6 +13,7 @@ Gladiator_Prodify_Newspaper/
 │   ├── etl/                  # extraction, processing, loading, validation
 │   ├── reporting/            # weekly, sprint, and snapshot calculations
 │   └── api/                  # authentication and HTTP newspaper routes
+├── frontend/                 # React, Tailwind CSS, and Vite UI
 ├── config/                   # local demo credentials and example
 ├── scripts/                  # generate and seed demo accounts
 ├── database/sql/             # analytics schema/views and auth_schema.sql
@@ -103,9 +104,13 @@ Open `http://127.0.0.1:8000/docs` for the interactive API documentation. Log in 
 | `GET /api/v1/sources/{reference_id}` | Source record for a newspaper or reporting reference |
 | `GET /api/v1/newspaper/export?as_of=2026-12-24` | Downloadable HTML newspaper |
 
-The API uses the existing rolling seven-day date rules. With `as_of=2026-12-24`, Past is Dec 11–17, Current is Dec 18–24, and Next is Dec 25–31. If `as_of` is omitted, the successful ETL load date is used. Each reported card and headline carries source references to workbook rows or JSON record keys. A date with no matching records is labeled accordingly, and the newspaper includes source freshness notices. Attention items use the latest extract's open status and appear only when `as_of` matches the extract date.
+The API uses rolling seven-day date rules. With `as_of=2026-12-24`, Past is Dec 11–17, Current is Dec 18–24, and Next is Dec 25–31. If `as_of` is omitted, the successful ETL load date is used. Each reported card and headline carries source references to workbook rows or JSON record keys. A date with no matching records is labeled accordingly, and the newspaper includes source freshness notices. Next-week targets include records created by the selected as-of date that were not completed by then, even if the latest extract now marks them Done or Closed. Target dates, assignments, and removal status come from the latest extract because historical versions are not available. Attention items use the latest extract's open status and appear only when `as_of` matches the extract date.
 
 Agile Team accounts are restricted to their seeded team. Scrum Master must pass a `team_id` query parameter and can select a registered team. CXO, Product Manager, and DevOps use portfolio reports. Sprint totals and current snapshots have separate endpoints because they are not weekly figures. Copilot team attribution remains incomplete in the supplied data, so those figures keep their dataset-wide labels.
+
+## Frontend
+
+The React and Tailwind CSS UI lives in [`frontend/`](frontend/README.md). Start the API as above, then run `npm install` and `npm run dev` from `frontend/` using Node.js 20 or newer. Open `http://localhost:5173` and sign in with a seeded demo account. The UI provides the role-scoped newspaper, source evidence, data status, and an HTML export preview.
 
 Run the API tests with `python -m pytest -q tests/api` from the project root. The complete test command remains `python -m pytest -q tests` on Python 3.11 or newer.
 

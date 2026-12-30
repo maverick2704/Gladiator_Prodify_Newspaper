@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from src.reporting.role_mapping import PLANNED_WEEKLY, WEEKLY, visible
+from src.reporting.role_mapping import CURRENT_PLANNED_ROLES, PLANNED_WEEKLY, WEEKLY, visible
 from . import copilot, pull_requests, sprint_activity, work_items
 
 CALCULATORS = {**work_items.CALCULATORS, **pull_requests.CALCULATORS,
@@ -11,20 +11,24 @@ CALCULATORS = {**work_items.CALCULATORS, **pull_requests.CALCULATORS,
 
 def weekly(conn, role, start, end, as_of, extract_as_of, team_id=None, person_id=None):
     future = date.fromisoformat(start) > as_of
-    if future and as_of != extract_as_of:
-        return []
     if not future and date.fromisoformat(start) > extract_as_of:
         return []
 
+    show_current_targets = (
+        role in CURRENT_PLANNED_ROLES
+        and as_of == extract_as_of
+        and end >= as_of.isoformat()
+    )
     available = []
+    calculated = {}
     for key, name in WEEKLY[role]:
         planned = key in PLANNED_WEEKLY
-        if future:
-            if planned:
-                available.append((key, name))
-        elif not planned or (as_of == extract_as_of and end >= as_of.isoformat()):
-            available.append((key, name))
-
-    calculated = {key: CALCULATORS[key](conn, start, end, team_id, person_id, future)
-                  for key, _ in available}
+        if (future and not planned) or (planned and not (future or show_current_targets)):
+            continue
+        available.append((key, name))
+        calculate = CALCULATORS[key]
+        if planned:
+            calculated[key] = calculate(conn, start, end, team_id, person_id, future, as_of=as_of)
+        else:
+            calculated[key] = calculate(conn, start, end, team_id, person_id, future)
     return visible(available, calculated)

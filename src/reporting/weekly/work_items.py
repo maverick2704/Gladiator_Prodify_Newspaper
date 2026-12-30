@@ -1,6 +1,20 @@
-"""Dated completions and currently planned target dates."""
+"""Dated completions and target-date plans relative to a selected as-of date."""
 
 from src.reporting.common import card, optional_team, rows, scalar
+
+
+def planned_target_filter(as_of=None, prefix=""):
+    """Include targets known by as-of and not completed by that date.
+
+    Assignment, target date, and removal status come from the latest extract;
+    the source has no historical versions of those fields.
+    """
+    if as_of is None:
+        return f" AND {prefix}status NOT IN ('Done','Closed','Removed')", ()
+    selected = as_of.isoformat() if hasattr(as_of, "isoformat") else str(as_of)
+    return (f" AND date({prefix}created_at)<=? AND {prefix}status!='Removed' "
+            f"AND ({prefix}completed_at IS NULL OR date({prefix}completed_at)>?)",
+            (selected, selected))
 
 
 def _completed_count(conn, start, end, team_id, *, issue_type=None,
@@ -83,26 +97,26 @@ def late_features(conn, start, end, team_id, person_id=None, future=False):
                 "work_item.completed_at / target_date", coverage=f"{eligible} features have both dates")
 
 
-def upcoming_targeted(conn, start, end, team_id, person_id=None, future=False):
+def upcoming_targeted(conn, start, end, team_id, person_id=None, future=False, as_of=None):
     team_clause, team_params = optional_team(team_id, "team_id")
     person_clause = " AND assignee_id = ?" if future and person_id is not None else ""
-    params = (start, end) + team_params + ((person_id,) if person_clause else ())
+    status_clause, status_params = planned_target_filter(as_of)
+    params = (start, end) + status_params + team_params + ((person_id,) if person_clause else ())
     n = scalar(conn, "SELECT count(*) FROM work_item WHERE target_date BETWEEN ? AND ? "
-               "AND status NOT IN ('Done','Closed','Removed')" + team_clause + person_clause, params)
+               + status_clause + team_clause + person_clause, params)
     return card("Upcoming targeted work", n, "work_item.target_date", kind="planned",
-                detail=("Current assignment and status as of the extract; target dates are plans."
-                        if future else "Current open items with a recorded target."))
+                detail="Target dates and assignment are from the latest extract; completion is checked against the selected as-of date.")
 
 
-def upcoming_assigned(conn, start, end, team_id, person_id=None, future=False):
+def upcoming_assigned(conn, start, end, team_id, person_id=None, future=False, as_of=None):
     team_clause, team_params = optional_team(team_id, "team_id")
     person_clause = " AND assignee_id = ?" if person_id is not None else " AND assignee_id IS NOT NULL"
-    params = (start, end) + team_params + ((person_id,) if person_id is not None else ())
+    status_clause, status_params = planned_target_filter(as_of)
+    params = (start, end) + status_params + team_params + ((person_id,) if person_id is not None else ())
     n = scalar(conn, "SELECT count(*) FROM work_item WHERE target_date BETWEEN ? AND ? "
-               "AND status NOT IN ('Done','Closed','Removed')" + team_clause + person_clause, params)
+               + status_clause + team_clause + person_clause, params)
     return card("Upcoming assigned work", n, "work_item.target_date", kind="planned",
-                detail=("Current assignment and status as of the extract; target dates are plans."
-                        if future else "Current assignment and status as of the extract."))
+                detail="Target dates and assignment are from the latest extract; completion is checked against the selected as-of date.")
 
 
 CALCULATORS = {

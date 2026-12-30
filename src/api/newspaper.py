@@ -7,6 +7,7 @@ from src.reporting.role_mapping import SNAPSHOTS, SPRINT, WEEKLY
 from src.reporting.snapshots import additional_insights
 from src.reporting.sprint import sprint_insights
 from src.reporting.weekly import weekly
+from src.reporting.weekly.work_items import planned_target_filter
 
 from .evidence import snapshot_evidence, sprint_evidence, weekly_evidence
 from .sources import reference
@@ -25,7 +26,7 @@ def _annotate(cards, mapping, evidence):
 
 def weekly_cards(db, role, start, end, as_of, extract_date, team_id):
     cards = weekly(db, role, start, end, as_of, extract_date, team_id)
-    return _annotate(cards, WEEKLY[role], lambda key: weekly_evidence(db, key, start, end, team_id))
+    return _annotate(cards, WEEKLY[role], lambda key: weekly_evidence(db, key, start, end, team_id, as_of=as_of))
 
 
 def sprint_cards(db, role, sprint_id, team_id):
@@ -53,16 +54,28 @@ def _headline(cards):
     return {"text": text, "sources": list(seen.values())}
 
 
-def _stories(db, role, start, end, team_id, future):
+def _next_headline(cards):
+    if not cards:
+        return {"text": "No data for this period", "sources": []}
+    metric = cards[0]
+    count = metric["value"]
+    if not count:
+        return {"text": "No matching targets for next week", "sources": []}
+    scope = "assigned " if metric["id"] == "upcoming_assigned" else ""
+    item = "work item" if count == 1 else "work items"
+    text = f"{count} {scope}{item} targeted for next week"
+    return {"text": text, "sources": metric["sources"]}
+
+
+def _stories(db, role, start, end, team_id, future, as_of):
     if future:
-        if role not in ("PM", "TEAM"):
-            return []
         clause = " AND w.team_id=?" if team_id is not None else ""
-        params = (start, end) + ((team_id,) if team_id is not None else ())
+        status_clause, status_params = planned_target_filter(as_of, "w.")
+        params = (start, end) + status_params + ((team_id,) if team_id is not None else ())
         extra = " AND w.assignee_id IS NOT NULL" if role == "TEAM" else ""
         rows = db.execute(
             "SELECT w.* FROM work_item w WHERE w.target_date BETWEEN ? AND ? "
-            "AND w.status NOT IN ('Done','Closed','Removed')" + clause + extra +
+            + status_clause + clause + extra +
             " ORDER BY w.target_date,w.work_item_id LIMIT 5", params).fetchall()
         return [{"text": f"Target {row['target_date']}: {row['title']}",
                  "sources": [reference("work_item", row)]} for row in rows]
@@ -121,10 +134,10 @@ def build(db, role, as_of: date, extract_date: date, team_id=None):
         future = name == "next"
         editions.append({
             "name": name, "start_date": start, "end_date": end,
-            "headline": _headline(cards), "metrics": cards,
-            "stories": _stories(db, role, start, end, team_id, future) if cards else [],
+            "headline": _next_headline(cards) if future else _headline(cards), "metrics": cards,
+            "stories": _stories(db, role, start, end, team_id, future, as_of) if cards else [],
             "attention": _attention(db, role, as_of, team_id) if name == "current" and as_of == extract_date else [],
-            "notes": (["Future targets use current assignment and status from the latest extract"] if future and cards else [])
+            "notes": (["Next-week targets use the latest recorded target dates and assignment; completion is evaluated as of the selected date"] if future and cards else [])
                 + (["Attention rules require the extract's as-of date"] if name == "current" and as_of != extract_date else []),
         })
     return {"role_id": role, "team_id": team_id, "as_of": as_of.isoformat(),

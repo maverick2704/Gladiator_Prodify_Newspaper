@@ -9,7 +9,8 @@ WEEKLY = {
             ("completed_points", "Completed item story points"),
             ("bugs", "Bugs completed"),
             ("spending", "Copilot net spending"),
-            ("spending_change", "Spending change from prior week")),
+            ("spending_change", "Spending change from prior week"),
+            ("upcoming_targeted", "Upcoming targeted work")),
     "PM": (("features", "Features completed"),
            ("stories", "User stories completed"),
            ("bugs", "Bugs completed"),
@@ -24,13 +25,15 @@ WEEKLY = {
                ("pr_review", "PR review time"),
                ("tokens", "Copilot tokens"),
                ("tokens_by_day", "Copilot tokens by day"),
-               ("models_by_day", "Copilot model usage by day")),
+               ("models_by_day", "Copilot model usage by day"),
+               ("upcoming_targeted", "Upcoming targeted work")),
     "SM": (("completed_count", "Team work items completed"),
            ("completed_points", "Completed item story points"),
            ("bugs", "Bugs completed"),
            ("delivery_by_type", "Team delivery by type"),
            ("stability_events", "Dated stability events"),
-           ("burndown_change", "Observed burndown change")),
+           ("burndown_change", "Observed burndown change"),
+           ("upcoming_targeted", "Upcoming targeted work")),
     "TEAM": (("assigned_completed", "Assigned work completed"),
              ("bugs", "Bugs completed"),
              ("stories", "User stories completed"),
@@ -41,6 +44,7 @@ WEEKLY = {
 }
 
 PLANNED_WEEKLY = frozenset({"upcoming_targeted", "upcoming_assigned"})
+CURRENT_PLANNED_ROLES = frozenset({"PM", "TEAM"})
 
 SPRINT = {
     "CXO": (("committed_points", "Committed story points"),

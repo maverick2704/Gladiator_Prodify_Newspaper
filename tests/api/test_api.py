@@ -169,4 +169,53 @@ def test_week_outside_extract_reports_no_data(client):
     auth = headers(client, "DEVOPS")
     paper = client.get("/api/v1/newspaper?as_of=2030-01-01", headers=auth).json()
     assert paper["editions"][1]["headline"]["text"] == "No data for this period"
-    assert paper["editions"][2]["metrics"] == []
+    next_edition = paper["editions"][2]
+    assert next_edition["headline"]["text"] == "No matching targets for next week"
+    assert next_edition["metrics"][0]["value"] == 0
+    assert next_edition["stories"] == []
+
+
+@pytest.mark.parametrize("role, as_of, start, end, expected", [
+    ("CXO", "2026-12-16", "2026-12-17", "2026-12-23", 22),
+    ("CXO", "2026-12-10", "2026-12-11", "2026-12-17", 113),
+    ("DEVOPS", "2026-12-10", "2026-12-11", "2026-12-17", 113),
+    ("PM", "2026-12-10", "2026-12-11", "2026-12-17", 113),
+    ("SM", "2026-12-10", "2026-12-11", "2026-12-17", 5),
+    ("TEAM", "2026-12-10", "2026-12-11", "2026-12-17", 5),
+])
+def test_historical_next_week_includes_items_completed_after_selected_date(
+    client, role, as_of, start, end, expected
+):
+    auth = headers(client, role)
+    params = {"as_of": as_of}
+    if role == "SM":
+        params["team_id"] = 1
+    response = client.get("/api/v1/newspaper", headers=auth, params=params)
+    assert response.status_code == 200, response.text
+    next_edition = response.json()["editions"][2]
+    assert (next_edition["start_date"], next_edition["end_date"]) == (start, end)
+    metric, = next_edition["metrics"]
+    assert metric["id"] == ("upcoming_assigned" if role == "TEAM" else "upcoming_targeted")
+    assert metric["kind"] == "planned"
+    assert metric["value"] == len(metric["sources"]) == expected
+    assert next_edition["headline"]["text"].startswith(f"{expected} ")
+
+    assert next_edition["stories"]
+    sources = {ref["id"] for ref in metric["sources"]}
+    for story in next_edition["stories"]:
+        assert {ref["id"] for ref in story["sources"]} <= sources
+
+    records = []
+    for ref in metric["sources"]:
+        detail = client.get("/api/v1/sources/" + ref["id"], headers=auth)
+        assert detail.status_code == 200
+        records.append(detail.json()["record"])
+    for record in records:
+        assert start <= record["target_date"] <= end
+        assert record["created_at"][:10] <= as_of
+        assert record["completed_at"] is None or record["completed_at"][:10] > as_of
+        if role in {"TEAM", "SM"}:
+            assert record["team_id"] == 1
+        if role == "TEAM":
+            assert record["assignee_id"] is not None
+    assert any(record["status"] in {"Done", "Closed"} for record in records)

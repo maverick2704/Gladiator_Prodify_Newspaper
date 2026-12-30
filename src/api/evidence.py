@@ -1,6 +1,7 @@
 """Record-level evidence using the same source grains as reporting calculators."""
 
 from src.reporting.date_utils import previous_week
+from src.reporting.weekly.work_items import planned_target_filter
 
 from .sources import reference
 
@@ -18,7 +19,7 @@ def _refs(kind, records):
     return [reference(kind, record) for record in records]
 
 
-def weekly_evidence(db, key, start, end, team_id=None, person_id=None):
+def weekly_evidence(db, key, start, end, team_id=None, person_id=None, as_of=None):
     if key in WORK_COMPLETED:
         clause, params = _team("w.team_id", team_id)
         extra = ""
@@ -44,6 +45,7 @@ def weekly_evidence(db, key, start, end, team_id=None, person_id=None):
         return _refs("work_item", records)
     if key in ("upcoming_targeted", "upcoming_assigned"):
         clause, params = _team("w.team_id", team_id)
+        status_clause, status_params = planned_target_filter(as_of, "w.")
         extra = ""
         more = ()
         if key == "upcoming_assigned":
@@ -52,8 +54,8 @@ def weekly_evidence(db, key, start, end, team_id=None, person_id=None):
                 more = (person_id,)
         records = db.execute(
             "SELECT w.* FROM work_item w WHERE w.target_date BETWEEN ? AND ? "
-            "AND w.status NOT IN ('Done','Closed','Removed')" + clause + extra +
-            " ORDER BY w.work_item_id", (start, end) + params + more,
+            + status_clause + clause + extra +
+            " ORDER BY w.work_item_id", (start, end) + status_params + params + more,
         ).fetchall()
         return _refs("work_item", records)
     if key in PR_MERGED | {"prs_created", "pr_pickup", "pr_review"}:
