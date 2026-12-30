@@ -1,0 +1,132 @@
+"""Compose three short editions from the existing reporting calculations."""
+
+from datetime import date, timedelta
+
+from src.reporting.date_utils import date_range
+from src.reporting.role_mapping import SNAPSHOTS, SPRINT, WEEKLY
+from src.reporting.snapshots import additional_insights
+from src.reporting.sprint import sprint_insights
+from src.reporting.weekly import weekly
+
+from .evidence import snapshot_evidence, sprint_evidence, weekly_evidence
+from .sources import reference
+
+
+def _annotate(cards, mapping, evidence):
+    by_name = {name: key for key, name in mapping}
+    result = []
+    for card in cards:
+        key = by_name[card["name"]]
+        refs = evidence(key)
+        result.append({**card, "id": key, "sources": refs,
+                       "status": "available" if refs else "no_records"})
+    return result
+
+
+def weekly_cards(db, role, start, end, as_of, extract_date, team_id):
+    cards = weekly(db, role, start, end, as_of, extract_date, team_id)
+    return _annotate(cards, WEEKLY[role], lambda key: weekly_evidence(db, key, start, end, team_id))
+
+
+def sprint_cards(db, role, sprint_id, team_id):
+    result = sprint_insights(db, role, sprint_id, team_id)
+    return {**result, "metrics": _annotate(result["metrics"], SPRINT[role],
+                                          lambda key: sprint_evidence(db, key, sprint_id, team_id))}
+
+
+def snapshot_cards(db, role, team_id, extract_date):
+    cards = additional_insights(db, role, team_id)
+    return {"as_of": extract_date.isoformat(), "metrics": _annotate(
+        cards, SNAPSHOTS[role], lambda key: snapshot_evidence(db, key, team_id))}
+
+
+def _headline(cards):
+    selected = [card for card in cards if isinstance(card["value"], (int, float))
+                and card["value"] is not None and card["sources"]][:2]
+    if not selected:
+        return {"text": "No data for this period", "sources": []}
+    text = "; ".join(f"{card['value']} {card['name'].lower()}" for card in selected)
+    seen = {}
+    for card in selected:
+        for ref in card["sources"]:
+            seen[ref["id"]] = ref
+    return {"text": text, "sources": list(seen.values())}
+
+
+def _stories(db, role, start, end, team_id, future):
+    if future:
+        if role not in ("PM", "TEAM"):
+            return []
+        clause = " AND w.team_id=?" if team_id is not None else ""
+        params = (start, end) + ((team_id,) if team_id is not None else ())
+        extra = " AND w.assignee_id IS NOT NULL" if role == "TEAM" else ""
+        rows = db.execute(
+            "SELECT w.* FROM work_item w WHERE w.target_date BETWEEN ? AND ? "
+            "AND w.status NOT IN ('Done','Closed','Removed')" + clause + extra +
+            " ORDER BY w.target_date,w.work_item_id LIMIT 5", params).fetchall()
+        return [{"text": f"Target {row['target_date']}: {row['title']}",
+                 "sources": [reference("work_item", row)]} for row in rows]
+    if role == "DEVOPS":
+        rows = db.execute(
+            "SELECT p.*,r.name AS repo_name FROM pull_request p JOIN repository r USING(repository_id) "
+            "WHERE date(p.merged_at) BETWEEN ? AND ? ORDER BY p.merged_at DESC LIMIT 5",
+            (start, end)).fetchall()
+        return [{"text": f"Merged PR #{row['pr_number']}: {row['title']}",
+                 "sources": [reference("pull_request", row)]} for row in rows]
+    clause = " AND w.team_id=?" if team_id is not None else ""
+    extra = " AND w.issue_type='Feature'" if role == "PM" else ""
+    params = (start, end) + ((team_id,) if team_id is not None else ())
+    rows = db.execute(
+        "SELECT w.* FROM work_item w WHERE w.status IN ('Done','Closed') "
+        "AND date(w.completed_at) BETWEEN ? AND ?" + clause + extra +
+        " ORDER BY w.completed_at DESC,w.work_item_id LIMIT 5", params).fetchall()
+    return [{"text": f"Completed: {row['title']}", "sources": [reference("work_item", row)]} for row in rows]
+
+
+def _attention(db, role, as_of, team_id):
+    if role == "DEVOPS":
+        cutoff = (as_of - timedelta(days=3)).isoformat()
+        rows = db.execute(
+            "SELECT p.*,r.name AS repo_name FROM pull_request p JOIN repository r USING(repository_id) "
+            "WHERE p.state='open' AND date(p.created_at)<=? ORDER BY p.created_at LIMIT 10",
+            (cutoff,)).fetchall()
+        return [{"text": f"Open PR #{row['pr_number']} since {row['created_at'][:10]}: {row['title']}",
+                 "rule": "Open PR at least three days old in the latest extract",
+                 "sources": [reference("pull_request", row)]} for row in rows]
+    clause = " AND w.team_id=?" if team_id is not None else ""
+    extra = " AND w.issue_type='Feature'" if role == "PM" else ""
+    params = (as_of.isoformat(),) + ((team_id,) if team_id is not None else ())
+    rows = db.execute(
+        "SELECT w.* FROM work_item w WHERE w.target_date<? "
+        "AND w.status NOT IN ('Done','Closed','Removed')" + clause + extra +
+        " ORDER BY w.target_date,w.work_item_id LIMIT 10", params).fetchall()
+    return [{"text": f"Open item past target {row['target_date']}: {row['title']}",
+             "rule": "Open work item with target date before as-of date in the latest extract",
+             "sources": [reference("work_item", row)]} for row in rows]
+
+
+def build(db, role, as_of: date, extract_date: date, team_id=None):
+    latest_dates = {
+        "work items": db.execute("SELECT max(date(state_changed_at)) FROM work_item").fetchone()[0],
+        "pull requests": db.execute("SELECT max(date(created_at)) FROM pull_request").fetchone()[0],
+        "Copilot usage": db.execute("SELECT max(usage_date) FROM copilot_model_daily").fetchone()[0],
+        "Copilot cost": db.execute("SELECT max(cost_date) FROM copilot_cost_daily").fetchone()[0],
+    }
+    notices = [f"{name}: Data not updated since {last}" for name, last in latest_dates.items()
+               if last is not None and last < as_of.isoformat()]
+    editions = []
+    for name, offset in (("past", -7), ("current", 0), ("next", 7)):
+        start, end = date_range(as_of, offset)
+        cards = weekly_cards(db, role, start, end, as_of, extract_date, team_id)
+        future = name == "next"
+        editions.append({
+            "name": name, "start_date": start, "end_date": end,
+            "headline": _headline(cards), "metrics": cards,
+            "stories": _stories(db, role, start, end, team_id, future) if cards else [],
+            "attention": _attention(db, role, as_of, team_id) if name == "current" and as_of == extract_date else [],
+            "notes": (["Future targets use current assignment and status from the latest extract"] if future and cards else [])
+                + (["Attention rules require the extract's as-of date"] if name == "current" and as_of != extract_date else []),
+        })
+    return {"role_id": role, "team_id": team_id, "as_of": as_of.isoformat(),
+            "data_as_of": extract_date.isoformat(), "week_rule": "Rolling seven-day windows ending on as-of date",
+            "freshness_notices": notices, "editions": editions}

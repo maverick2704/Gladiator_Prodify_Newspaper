@@ -1,6 +1,6 @@
 # Prodify Newspaper data and reporting
 
-This project prepares Azure DevOps, GitHub, and GitHub Copilot extracts for role-based reporting. It contains an ETL pipeline, a SQLite database, and Python reporting calculations. The reporting package separates dated weekly activity, sprint totals, and current snapshots.
+This project prepares Azure DevOps, GitHub, and GitHub Copilot extracts for role-based reporting. It contains an ETL pipeline, SQLite databases, Python reporting calculations, and a FastAPI backend. The reporting package separates dated weekly activity, sprint totals, and current snapshots.
 
 ## Layout
 
@@ -11,11 +11,12 @@ Gladiator_Prodify_Newspaper/
 │   └── processed/            # prodify.db analytics, auth.db accounts
 ├── src/
 │   ├── etl/                  # extraction, processing, loading, validation
-│   └── reporting/            # weekly, sprint, and snapshot calculations
+│   ├── reporting/            # weekly, sprint, and snapshot calculations
+│   └── api/                  # authentication and HTTP newspaper routes
 ├── config/                   # local demo credentials and example
 ├── scripts/                  # generate and seed demo accounts
 ├── database/sql/             # analytics schema/views and auth_schema.sql
-├── tests/                    # ETL and credential tests
+├── tests/                    # ETL, reporting, credential, and API tests
 ├── docs/                     # case study and database documentation
 ├── logs/etl_errors.log
 ├── requirements.txt
@@ -77,7 +78,36 @@ python -m pytest tests -q
 
 Use `python3` if `python` is unavailable. Generation refuses to overwrite an existing file. To intentionally regenerate credentials, run `python -m scripts.generate_credentials --reset`. To replace an older database schema or changed accounts, run `python -m scripts.seed_users --reset`. Seeding the same file again leaves all 55 rows unchanged. `config/credentials.example.txt` shows the format; the actual credentials file and `auth.db` are ignored by Git.
 
-The seed script validates all 51 team assignments and the four persona roles before writing. No API or token service is included; this setup only provides local demo account data.
+The seed script validates all 51 team assignments and the four persona roles before writing. The API uses the seeded account database for local demo login.
+
+## FastAPI backend
+
+From the project root, install `requirements.txt`, build the databases as described above, then start the server:
+
+```sh
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` for the interactive API documentation. Log in with `POST /api/v1/auth/login` using a seeded demo username and password. Login returns the account and sets an HttpOnly session cookie; subsequent requests send that cookie automatically. Use `POST /api/v1/auth/logout` to end the session. Sessions expire after one hour and are held in server memory, so restarting the server signs everyone out. A frontend on port 5173 should send requests with `credentials: "include"`. The API reads both databases without writing to them. For testing with other database files, set `PRODIFY_ANALYTICS_DB` and `PRODIFY_AUTH_DB`. A Vite frontend on port 5173 is allowed by default; change `PRODIFY_CORS_ORIGINS` for a different local origin.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/health` | Check the reporting database |
+| `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` | Login, current account, and logout |
+| `GET /api/v1/data-status` | ETL load, source hashes, issue counts, and latest dates |
+| `GET /api/v1/roles`, `GET /api/v1/roles/{role_id}/metrics` | Five supported roles and their reporting mapping |
+| `GET /api/v1/teams` | Teams visible to the current account |
+| `GET /api/v1/newspaper?as_of=2026-12-24` | Past, Current, and Next editions |
+| `GET /api/v1/sprints/24` | Whole-sprint figures for the account's role |
+| `GET /api/v1/snapshots` | Latest applicable backlog and delivery figures |
+| `GET /api/v1/sources/{reference_id}` | Source record for a newspaper or reporting reference |
+| `GET /api/v1/newspaper/export?as_of=2026-12-24` | Downloadable HTML newspaper |
+
+The API uses the existing rolling seven-day date rules. With `as_of=2026-12-24`, Past is Dec 11–17, Current is Dec 18–24, and Next is Dec 25–31. If `as_of` is omitted, the successful ETL load date is used. Each reported card and headline carries source references to workbook rows or JSON record keys. A date with no matching records is labeled accordingly, and the newspaper includes source freshness notices. Attention items use the latest extract's open status and appear only when `as_of` matches the extract date.
+
+Agile Team accounts are restricted to their seeded team. Scrum Master must pass a `team_id` query parameter and can select a registered team. CXO, Product Manager, and DevOps use portfolio reports. Sprint totals and current snapshots have separate endpoints because they are not weekly figures. Copilot team attribution remains incomplete in the supplied data, so those figures keep their dataset-wide labels.
+
+Run the API tests with `python -m pytest -q tests/api` from the project root. The complete test command remains `python -m pytest -q tests` on Python 3.11 or newer.
 
 ## Documentation
 
