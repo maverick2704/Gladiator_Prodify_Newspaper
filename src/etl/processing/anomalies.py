@@ -150,8 +150,8 @@ def github_findings(pack):
         pickup = r["human_pickup_time_hrs"]
         if pickup is not None:
             # Compare at source precision, without replacing any reported duration.
-            approval = datetime.fromisoformat(src.raw["approval_at"])
-            gaps = [(approval - datetime.fromisoformat(src.raw[k])).total_seconds() / 3600
+            approval = datetime.fromisoformat(src.raw["approval_at"].replace("Z", "+00:00"))
+            gaps = [(approval - datetime.fromisoformat(src.raw[k].replace("Z", "+00:00"))).total_seconds() / 3600
                     for k in ("review_requested_at", "created_at")]
             request_diff, creation_diff = (abs(gap - pickup) > 0.05 + 1e-9 for gap in gaps)
             pickup_differences += request_diff

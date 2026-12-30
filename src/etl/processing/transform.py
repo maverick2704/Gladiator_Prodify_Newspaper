@@ -35,6 +35,10 @@ def timestamp(value, *, naive=False):
         return None
     value = value.strip()
     check("T" in value or " " in value, f"Missing time in {value!r}")
+    value = value[:-1] + "+00:00" if value.endswith("Z") else value
+    # Python 3.10 accepts only 3 or 6 fractional digits; source timestamps can use 2.
+    value = re.sub(r"\.(\d{1,6})(?=(?:[+-]\d\d:\d\d)?$)",
+                   lambda match: "." + match[1].ljust(6, "0"), value)
     dt = datetime.fromisoformat(value)
     if naive:
         check(dt.tzinfo is None, f"Expected a naive time, got {value}")

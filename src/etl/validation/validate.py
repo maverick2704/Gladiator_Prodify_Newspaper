@@ -53,7 +53,8 @@ def audit_check(db, pack, as_of):
     if as_of is not None:
         equal(recorded, as_of, "As-of date")
     check(start.endswith("Z") and end.endswith("Z") and
-          datetime.fromisoformat(start) <= datetime.fromisoformat(end), "Invalid audit timestamps")
+          datetime.fromisoformat(start.replace("Z", "+00:00")) <=
+          datetime.fromisoformat(end.replace("Z", "+00:00")), "Invalid audit timestamps")
     hashes = db.execute("SELECT run_id, file_name, sha256 FROM etl_source_file ORDER BY file_name")
     equal(hashes.fetchall(), [(1, k, v) for k, v in sorted(pack.hashes.items())], "Full source SHA-256")
 
