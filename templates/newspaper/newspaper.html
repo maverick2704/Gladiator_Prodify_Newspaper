@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% macro chart_figure(chart, wide=false) %}
+<figure class="chart-figure{% if wide %} chart-wide{% endif %}">
+  <h3>{{ chart.title }}</h3>
+  <div class="chart-svg">{{ chart.svg|safe }}</div>
+  {% if chart.insight %}<figcaption>{{ chart.insight }}</figcaption>{% endif %}
+</figure>
+{% endmacro %}
+{% macro metric_strip(metrics, heading='The key numbers') %}
+{% if metrics %}
+<section class="key-numbers" aria-label="{{ heading }}">
+  <h2 class="section-heading">{{ heading }}</h2>
+  <div class="metric-strip">
+    {% for metric in metrics %}<div class="metric-item"><span class="metric-value">{{ metric.value }}</span><span class="metric-name">{{ metric.name }}</span>{% if metric.comparison %}<span class="metric-change">{{ metric.comparison }}</span>{% elif metric.note %}<span class="metric-note">{{ metric.note }}</span>{% endif %}</div>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endmacro %}
+{% block content %}
+{% for edition in editions %}
+<article class="edition{% if not loop.first %} separate-edition{% endif %}">
+  <header class="masthead">
+    <div class="brandline"><span class="brand-mark">P</span><span>PRODIFY</span><span class="brand-rule"></span><span class="section-label">{{ section }}</span></div>
+    <h1>{{ publication_name }}</h1>
+    <div class="edition-meta"><span>{{ edition.label }} &nbsp;·&nbsp; {{ edition.range }}</span><span>{{ scope }} &nbsp;·&nbsp; Data as of {{ data_as_of }}</span></div>
+  </header>
+
+  <section class="lead-story">
+    <p class="kicker">The leading story{% if edition.is_planned %} · Recorded plans{% endif %}</p>
+    <h2>{{ edition.headline }}</h2>
+    {% if edition.summary %}<p class="lead-summary">{{ edition.summary }}</p>{% endif %}
+  </section>
+
+  {% if edition.metrics %}{{ metric_strip(edition.metrics) }}{% else %}<p class="empty-note">No recorded key measures are available for this reporting period.</p>{% endif %}
+
+  {% if edition.comparison and not edition.is_planned %}
+  <section class="comparison-section">
+    <div class="section-top"><h2 class="section-heading">What changed</h2><p>Compared with the preceding seven-day period</p></div>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Measure</th><th scope="col">Previous</th><th scope="col">Selected week</th><th scope="col">Change</th></tr></thead><tbody>
+      {% for item in edition.comparison %}<tr><th scope="row">{{ item.name }}</th><td>{{ item.previous }}</td><td>{{ item.current }}</td><td>{{ item.change }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% endif %}
+
+  {% if edition.charts %}
+  <section class="performance-section"><div class="section-top"><h2 class="section-heading">{% if edition.is_planned %}Recorded targets{% else %}Weekly performance{% endif %}</h2><p>{% if edition.is_planned %}Dates and counts from recorded plans{% else %}A visual reading of the selected week{% endif %}</p></div>
+    <div class="figure-grid">{% for chart in edition.charts %}{{ chart_figure(chart, true) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if edition.articles %}
+  <section class="articles-section"><h2 class="section-heading">{% if edition.is_planned %}On the horizon{% else %}Work in focus{% endif %}</h2><div class="article-grid">
+    {% for story in edition.articles %}<article class="short-article"><p class="article-kicker">{{ story.kicker }}</p><h3>{{ story.title }}</h3><p>{{ story.body }}</p></article>{% endfor %}
+  </div></section>
+  {% endif %}
+
+  {% if edition.attention %}
+  <section class="attention-section"><h2 class="section-heading">Needs attention</h2><p class="section-intro">These are indicators for review, not confirmed delivery problems.</p><div class="attention-grid">
+    {% for item in edition.attention %}<article class="attention-item"><span class="attention-count">{{ item.count }}</span><div><h3>{{ item.title }}</h3><p>{{ item.why }}</p></div></article>{% endfor %}
+  </div></section>
+  {% endif %}
+
+  {% if edition.ahead %}
+  <section class="ahead-section"><h2 class="section-heading">Looking ahead</h2><p class="section-intro">Recorded targets for the next reporting week; no completion forecast is implied.</p><div class="article-grid">
+    {% for story in edition.ahead %}<article class="short-article"><p class="article-kicker">{{ story.kicker }}</p><h3>{{ story.title }}</h3></article>{% endfor %}
+  </div></section>
+  {% endif %}
+</article>
+{% endfor %}
+
+{% if sprint %}
+<section class="sprint-section"><div class="section-top"><h2 class="section-heading">Across the sprint</h2><p>Sprint {{ sprint.id }} &nbsp;·&nbsp; {{ sprint.range }} &nbsp;·&nbsp; {{ sprint.status }}</p></div><p class="section-intro">{{ sprint.summary }}</p>
+  {{ metric_strip(sprint.metrics, 'Sprint figures') }}
+  {% if sprint.charts %}<div class="figure-grid">{% for chart in sprint.charts %}{{ chart_figure(chart, true) }}{% endfor %}</div>{% endif %}
+</section>
+{% endif %}
+
+{% if snapshot %}
+<section class="snapshot-section"><div class="section-top"><h2 class="section-heading">The latest picture</h2><p>Snapshot · {{ snapshot.date }}</p></div><div class="snapshot-grid">
+  {% for item in snapshot.cards %}<article class="snapshot-item"><p class="article-kicker">Additional insight</p><h3>{{ item.title }}</h3><p class="snapshot-lead">{{ item.lead }}</p><p>{{ item.body }}</p></article>{% endfor %}
+</div>{% if snapshot.charts %}<div class="figure-grid">{% for chart in snapshot.charts %}{{ chart_figure(chart, true) }}{% endfor %}</div>{% endif %}</section>
+{% endif %}
+
+<footer class="publication-footer"><span>PRODIFY &nbsp;·&nbsp; {{ publication_name }}</span><span>{{ freshness }}</span></footer>
+{% endblock %}

@@ -121,3 +121,7 @@ The [schema diagram](docs/database/database-schema.svg) shows the tables and for
 ## Role dashboard
 
 The shared storytelling dashboard and its API contract are described in [docs/dashboard.md](docs/dashboard.md). It supports all five roles with the existing cookie authentication, a real sprint selector, weekly comparisons, source-linked charts, and paged evidence. Start the API and frontend using the commands above. The export remains an HTML file and follows the selected edition and sprint.
+
+## Newspaper publication export
+
+The HTML download uses a separate offline editorial template. See [docs/publication.md](docs/publication.md) for the template architecture, export parameters, print behavior, and sample publications. The Export Preview uses the same server-rendered HTML as the download, with Past, Current, Next, and All editions, an authorized Scrum Master team selector, and a Print / Save as PDF action.

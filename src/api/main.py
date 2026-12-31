@@ -1,9 +1,7 @@
 """FastAPI backend for the Prodify role newspaper."""
 
-import html
-import json
 import os
-from datetime import date, timedelta
+from datetime import date
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +16,7 @@ from .newspaper import build, snapshot_cards, sprint_cards
 from .dashboard_reporting import sprint_charts, snapshot_charts, chart_refs, attention_refs
 from .evidence import weekly_evidence, sprint_evidence, snapshot_evidence
 from .sources import source_detail
+from .publication import render_publication
 
 
 class LoginRequest(BaseModel):
@@ -254,69 +253,13 @@ async def source(reference_id: str, user=Depends(current_user)):
         return source_detail(db, reference_id, user)
 
 
-def _html(paper, sprint_data=None, snapshot_data=None, edition_name=None, scope="All teams"):
-    esc = lambda value: html.escape(str(value))
-    result = ["<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Prodify Newspaper</title>",
-              "<style>body{font:15px Arial,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem;color:#1E1B4B;background:#F5F5FA}h1,h2{color:#1E1B4B}section{margin:1rem 0;padding:1rem;background:white;border:1px solid #DFE2ED;border-radius:10px}.meta,small{color:#626982}details{margin:.5rem 0}pre{white-space:pre-wrap}</style></head><body>",
-              f"<h1>Prodify {esc(ROLES[paper['role_id']])} Newspaper</h1>",
-              f"<p class='meta'>{esc(scope)} · As of {esc(paper['as_of'])} · Data as of {esc(paper['data_as_of'])} · {esc(paper['week_rule'])}</p>"]
-    result.extend(f"<p class='meta'>{esc(note)}</p>" for note in paper["freshness_notices"])
-    for edition in (e for e in paper["editions"] if edition_name is None or e["name"] == edition_name):
-        result.append(f"<section><h2>{esc(edition['name'].title())}: {esc(edition['start_date'])} to {esc(edition['end_date'])}</h2>")
-        result.append(f"<h3>{esc(edition['story']['headline'])}</h3><p>{esc(edition['story']['explanation'])}</p>")
-        if edition["headline"]["sources"]:
-            result.append("<details><summary>Headline sources</summary><ul>")
-            result.extend(f"<li>{esc(ref['file'])}: {esc(ref['record'])}</li>" for ref in edition["headline"]["sources"])
-            result.append("</ul></details>")
-        for metric in edition["metrics"]:
-            value = metric["value"]
-            display = json.dumps(value, indent=2) if isinstance(value, (list, dict)) else (str(value) if value is not None else "No data for this period")
-            result.append(f"<p><strong>{esc(metric['name'])}:</strong> {esc(display)} {esc(metric['unit'] or '')}</p>")
-            if metric["sources"]:
-                result.append("<details><summary>Sources</summary><ul>")
-                result.extend(f"<li>{esc(ref['file'])}: {esc(ref['record'])}</li>" for ref in metric["sources"])
-                result.append("</ul></details>")
-        if edition["charts"]:
-            result.append("<h4>Chart summaries</h4>")
-            for chart in edition["charts"]:
-                values = "; ".join(f"{point['label']}: {point['value']}" + (f" / {point['secondary']}" if "secondary" in point else "") for point in chart["points"])
-                result.append(f"<p><strong>{esc(chart['title'])}:</strong> {esc(values or 'No records')} {esc(chart['unit'])}. <small>{esc(chart['insight'])}</small></p>")
-        for heading, field in (("Stories", "stories"), ("Attention", "attention")):
-            if edition[field]:
-                result.append(f"<h4>{heading}</h4>")
-                for item in edition[field]:
-                    refs = "; ".join(f"{ref['file']}: {ref['record']}" for ref in item["sources"])
-                    result.append(f"<p>{esc(item['text'])}<br><small>{esc(refs)}</small></p>")
-        result.extend(f"<p class='meta'>{esc(note)}</p>" for note in edition["notes"])
-        result.append("</section>")
-    if sprint_data is not None:
-        result.append(f"<section><h2>Sprint {esc(sprint_data['sprint_id'])}: {esc(sprint_data['start_date'])} to {esc(sprint_data['end_date'])}</h2><p class='meta'>Whole-sprint recorded figures</p>")
-        for metric in sprint_data["metrics"]:
-            result.append(f"<p><strong>{esc(metric['name'])}:</strong> {esc(metric['value'] if metric['value'] is not None else 'No data')} {esc(metric['unit'] or '')}</p>")
-        for chart in sprint_data.get("charts", []):
-            values = "; ".join(f"{point['label']}: {point['value']}" for point in chart["points"])
-            result.append(f"<p><strong>{esc(chart['title'])}:</strong> {esc(values or 'No records')} {esc(chart['unit'])}. <small>{esc(chart['insight'])}</small></p>")
-        result.append("</section>")
-    if snapshot_data is not None and snapshot_data["metrics"]:
-        result.append(f"<section><h2>Additional insights</h2><p class='meta'>Latest snapshot {esc(snapshot_data['as_of'])}</p>")
-        for metric in snapshot_data["metrics"]:
-            if metric["id"] == "backlog" and isinstance(metric["value"], list):
-                total = sum(r["total_sp"] for r in metric["value"])
-                done = sum(r["completed_sp"] for r in metric["value"])
-                result.append(f"<p><strong>Backlog:</strong> {esc(round(total - done, 2))} SP remaining of {esc(round(total, 2))} SP across {len(metric['value'])} team records.</p>")
-            else:
-                result.append(f"<p><strong>{esc(metric['name'])}:</strong> {len(metric['value']) if isinstance(metric['value'], list) else esc(metric['value'])} recorded values.</p>")
-        result.append("</section>")
-    result.append("</body></html>")
-    return "".join(result)
-
 
 @app.get("/api/v1/newspaper/export", response_class=HTMLResponse)
 async def export(as_of: date | None = Query(None), team_id: int | None = Query(None),
                  edition: str | None = Query(None), sprint_id: int | None = Query(None), user=Depends(current_user)):
     if edition is not None and edition not in ("past", "current", "next"):
         raise HTTPException(status_code=422, detail="Unknown edition")
-    paper = _paper(user, as_of, team_id)
+    paper = _paper(user, as_of, team_id, include_sources=False)
     with connect() as db:
         selected_team = scoped_team(db, user, team_id)
         scope = db.execute("SELECT name FROM team WHERE team_id=?", (selected_team,)).fetchone()[0] if selected_team is not None else "All teams"
@@ -328,6 +271,6 @@ async def export(as_of: date | None = Query(None), team_id: int | None = Query(N
             sprint_data = {**sprint_cards(db, user["role"], sprint_id, selected_team, False), "charts": sprint_charts(db, user["role"], sprint_id, selected_team)} if sprint_id is not None else None
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        snapshot_data = snapshot_cards(db, user["role"], selected_team, date.fromisoformat(extract_as_of(db)), False)
-    return HTMLResponse(_html(paper, sprint_data, snapshot_data, edition, scope),
+        snapshot_data = {**snapshot_cards(db, user["role"], selected_team, date.fromisoformat(extract_as_of(db)), False), "charts": snapshot_charts(db, user["role"], selected_team)}
+    return HTMLResponse(render_publication(paper, sprint_data, snapshot_data, edition, scope),
                         headers={"Content-Disposition": "attachment; filename=prodify-newspaper.html"})

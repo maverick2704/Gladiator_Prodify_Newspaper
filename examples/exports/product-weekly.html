@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Product Weekly · Prodify</title>
+  <style>:root{--indigo:#4F46E5;--deep:#1E1B4B;--accent:#818CF8;--surface:#fff;--page:#F5F5FA;--text:#0F172A;--muted:#64748B;--line:#DFE2ED}
+*{box-sizing:border-box}
+html{background:var(--page)}
+body{margin:0;color:var(--text);font:15px/1.55 Arial,Helvetica,sans-serif}
+.paper{width:min(100%,1020px);margin:24px auto;background:var(--surface);padding:45px 56px;box-shadow:0 12px 40px #1e1b4b12}
+h1,h2,h3,p,figure{margin-top:0}h1,h2,h3{overflow-wrap:anywhere}p{overflow-wrap:anywhere}
+.masthead{text-align:center;border-top:4px double var(--deep);border-bottom:3px double var(--deep);padding:15px 0 18px;margin-bottom:35px}
+.brandline{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--indigo);font-size:11px;font-weight:800;letter-spacing:.13em}
+.brand-mark{display:inline-grid;place-items:center;width:23px;height:23px;background:var(--indigo);border-radius:5px;color:#fff;font-size:17px;letter-spacing:0}.brand-rule{width:1px;height:13px;background:var(--line)}.section-label{color:var(--muted)}
+.masthead h1{font:700 clamp(36px,5vw,59px)/1.08 Georgia,'Times New Roman',serif;letter-spacing:-.035em;color:var(--deep);margin:12px 0 13px}
+.edition-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:9px;color:var(--muted);font-size:12px;text-align:left}.edition-meta span:first-child{font-weight:700;color:var(--deep)}
+.lead-story{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:25px}.kicker,.article-kicker{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--indigo);font-weight:800;margin-bottom:8px}
+.lead-story h2{font:700 clamp(30px,4vw,45px)/1.13 Georgia,'Times New Roman',serif;letter-spacing:-.035em;color:var(--deep);max-width:850px;margin-bottom:13px}.lead-summary{font-size:17px;line-height:1.5;max-width:820px;margin-bottom:0;color:#334155}
+section{margin:26px 0}.section-heading{font:700 22px/1.2 Georgia,'Times New Roman',serif;color:var(--deep);margin:0 0 13px}.section-top{display:flex;justify-content:space-between;align-items:baseline;gap:18px;border-top:1px solid var(--deep);padding-top:12px;margin-bottom:14px}.section-top .section-heading{margin:0}.section-top>p{color:var(--muted);font-size:11px;margin:0;text-align:right}.section-intro{color:var(--muted);font-size:12px;margin:-4px 0 13px}
+.key-numbers{margin-top:25px}.key-numbers .section-heading{font-size:18px}.metric-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--deep);border-bottom:1px solid var(--line)}.metric-item{padding:14px 12px 15px 0;min-width:0}.metric-item+.metric-item{border-left:1px solid var(--line);padding-left:12px}.metric-value{display:block;color:var(--deep);font-weight:800;font-size:23px;line-height:1.15;white-space:nowrap}.metric-name{display:block;font-size:11px;font-weight:700;line-height:1.3;margin-top:5px}.metric-change,.metric-note{display:block;font-size:10px;line-height:1.35;color:var(--muted);margin-top:5px}.metric-change{color:var(--indigo);font-weight:700}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12px}thead{display:table-header-group}th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line)}thead th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-top:1px solid var(--line)}tbody th{font-weight:700}tbody tr:nth-child(even){background:#f8f8fc}
+.figure-grid{display:grid;grid-template-columns:1fr;gap:16px}.chart-figure{border-top:1px solid var(--line);padding:15px 0 12px;margin:0;break-inside:avoid;page-break-inside:avoid}.chart-figure h3{font:700 16px/1.25 Arial,Helvetica,sans-serif;margin:0 0 5px;color:var(--deep)}.chart-svg svg{display:block;width:100%;max-width:680px;height:auto;max-height:280px;margin:0 auto}.chart-figure figcaption{font-size:11px;color:var(--muted);margin:6px 0 0}
+.article-grid,.snapshot-grid,.attention-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}.short-article,.snapshot-item,.attention-item{border-top:1px solid var(--line);padding:13px 0 14px;break-inside:avoid;page-break-inside:avoid}.short-article h3,.snapshot-item h3,.attention-item h3{font:700 18px/1.24 Georgia,'Times New Roman',serif;color:var(--deep);margin:0 0 7px}.short-article p:last-child,.snapshot-item p:last-child,.attention-item p:last-child{font-size:12px;color:#475569;line-height:1.5;margin:0}.short-article .article-kicker{margin-bottom:5px}.attention-item{display:flex;align-items:flex-start;gap:10px}.attention-count{display:grid;place-items:center;flex-shrink:0;width:29px;height:29px;border:1px solid #d4d0fb;color:var(--indigo);border-radius:50%;font-size:13px;font-weight:800}.attention-item h3{font-size:16px}.snapshot-lead{font-size:17px;font-weight:800;color:var(--deep);margin-bottom:6px}.sprint-section,.snapshot-section{border-top:2px solid var(--deep);padding-top:1px;margin-top:36px}.sprint-section .key-numbers{margin:17px 0}.sprint-section .metric-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+.publication-footer{display:flex;justify-content:space-between;gap:16px;border-top:2px double var(--deep);padding-top:12px;margin-top:40px;color:var(--muted);font-size:10px}.publication-footer span:first-child{color:var(--deep);font-weight:800;letter-spacing:.07em}.publication-footer span:last-child{text-align:right}.separate-edition{border-top:2px solid var(--deep);padding-top:30px;margin-top:45px}
+@media(max-width:700px){.paper{margin:0;padding:25px 22px;box-shadow:none}.edition-meta{display:grid;text-align:center}.lead-story h2{font-size:32px}.lead-summary{font-size:15px}.metric-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-item:nth-child(odd){border-left:0;padding-left:0}.metric-item:nth-child(n+3){border-top:1px solid var(--line)}.article-grid,.snapshot-grid,.attention-grid{grid-template-columns:1fr}.section-top{display:block}.section-top>p{text-align:left}.publication-footer{display:block}.publication-footer span{display:block}.publication-footer span:last-child{text-align:left;margin-top:7px}}
+@page{size:A4;margin:15mm 14mm 17mm}
+@page{@bottom-right{content:"Prodify · " counter(page);font:9px Arial,sans-serif;color:#64748B}}
+@media print{html,body{background:#fff!important;color:#0F172A;print-color-adjust:exact;-webkit-print-color-adjust:exact}.paper{width:auto;max-width:none;margin:0;padding:0;box-shadow:none}.masthead{margin-bottom:21px}.lead-story{padding-bottom:17px;margin-bottom:18px}.lead-story h2{font-size:31px}.lead-summary{font-size:13px}section{margin:19px 0}.section-heading{font-size:17px}.metric-value{font-size:18px}.metric-name{font-size:9px}.metric-change,.metric-note{font-size:8px}.chart-figure svg{max-height:185px}.chart-figure{padding:8px 0;break-inside:avoid}.short-article,.snapshot-item,.attention-item,.metric-strip,.comparison-section table{break-inside:avoid;page-break-inside:avoid}.section-heading,.chart-figure h3,.short-article h3{break-after:avoid;page-break-after:avoid}.separate-edition{break-before:page;page-break-before:always;border-top:0;padding-top:0;margin-top:0}.publication-footer{font-size:8px;margin-top:25px}a{color:inherit;text-decoration:none}}
+.empty-note{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+  <main class="paper" aria-label="The Product Weekly">
+    
+
+<article class="edition">
+  <header class="masthead">
+    <div class="brandline"><span class="brand-mark">P</span><span>PRODIFY</span><span class="brand-rule"></span><span class="section-label">Product</span></div>
+    <h1>The Product Weekly</h1>
+    <div class="edition-meta"><span>Current Week &nbsp;·&nbsp; 18–24 Dec 2026</span><span>All teams &nbsp;·&nbsp; Data as of 24 Dec 2026</span></div>
+  </header>
+
+  <section class="lead-story">
+    <p class="kicker">The leading story</p>
+    <h2>Features completed increased this week.</h2>
+    <p class="lead-summary">Features completed increased by 833.3% compared with the previous seven-day period. This describes the recorded change, not its cause.</p>
+  </section>
+
+  
+
+<section class="key-numbers" aria-label="The key numbers">
+  <h2 class="section-heading">The key numbers</h2>
+  <div class="metric-strip">
+    <div class="metric-item"><span class="metric-value">84</span><span class="metric-name">Features completed</span><span class="metric-change">up 833.3%</span></div><div class="metric-item"><span class="metric-value">39</span><span class="metric-name">User stories completed</span><span class="metric-change">down 80.3%</span></div><div class="metric-item"><span class="metric-value">28</span><span class="metric-name">Bugs completed</span><span class="metric-change">up 460%</span></div><div class="metric-item"><span class="metric-value">4</span><span class="metric-name">Features completed after target</span><span class="metric-change">down 42.9%</span></div><div class="metric-item"><span class="metric-value">25</span><span class="metric-name">Upcoming targeted work</span><span class="metric-note">Recorded open targets, not a completion forecast.</span></div>
+  </div>
+</section>
+
+
+
+  
+  <section class="comparison-section">
+    <div class="section-top"><h2 class="section-heading">What changed</h2><p>Compared with the preceding seven-day period</p></div>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Measure</th><th scope="col">Previous</th><th scope="col">Selected week</th><th scope="col">Change</th></tr></thead><tbody>
+      <tr><th scope="row">Features completed</th><td>9</td><td>84</td><td>up 833.3%</td></tr><tr><th scope="row">User stories completed</th><td>198</td><td>39</td><td>down 80.3%</td></tr><tr><th scope="row">Bugs completed</th><td>5</td><td>28</td><td>up 460%</td></tr><tr><th scope="row">Features completed after target</th><td>7</td><td>4</td><td>down 42.9%</td></tr>
+    </tbody></table></div>
+  </section>
+  
+
+  
+  <section class="performance-section"><div class="section-top"><h2 class="section-heading">Weekly performance</h2><p>A visual reading of the selected week</p></div>
+    <div class="figure-grid">
+<figure class="chart-figure chart-wide">
+  <h3>Feature completion timing</h3>
+  <div class="chart-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 270" role="img" aria-label="Feature completion timing"><title>Feature completion timing</title><circle cx="155" cy="135" r="72" fill="none" stroke="#DFE2ED" stroke-width="31"/><circle cx="155" cy="135" r="72" fill="none" stroke="#4F46E5" stroke-width="31" stroke-dasharray="21.54 430.85" stroke-dashoffset="0.00" transform="rotate(-90 155 135)"/><rect x="315" y="45" width="11" height="11" fill="#4F46E5"/><text x="334" y="55" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">After target</text><text x="610" y="55" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="end">4 (5%)</text><circle cx="155" cy="135" r="72" fill="none" stroke="#818CF8" stroke-width="31" stroke-dasharray="430.85 21.54" stroke-dashoffset="-21.54" transform="rotate(-90 155 135)"/><rect x="315" y="71" width="11" height="11" fill="#818CF8"/><text x="334" y="81" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">No target date</text><text x="610" y="81" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="end">80 (95%)</text><text x="155" y="131" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle">84</text><text x="155" y="150" fill="#64748B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="middle">features</text></svg></div>
+  <figcaption>Compared with recorded target dates; features without targets are shown separately.</figcaption>
+</figure>
+
+<figure class="chart-figure chart-wide">
+  <h3>Daily completions</h3>
+  <div class="chart-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 265" role="img" aria-label="Daily completions"><title>Daily completions</title><text x="10" y="16" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="start">items</text><line x1="55" y1="206.0" x2="645" y2="206.0" stroke="#DFE2ED"/><text x="47" y="210.0" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="end">0</text><line x1="55" y1="161.5" x2="645" y2="161.5" stroke="#DFE2ED"/><text x="47" y="165.5" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="end">26</text><line x1="55" y1="117.0" x2="645" y2="117.0" stroke="#DFE2ED"/><text x="47" y="121.0" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="end">52</text><line x1="55" y1="72.5" x2="645" y2="72.5" stroke="#DFE2ED"/><text x="47" y="76.5" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="end">78</text><line x1="55" y1="28.0" x2="645" y2="28.0" stroke="#DFE2ED"/><text x="47" y="32.0" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="end">104</text><rect x="87.0" y="190.6" width="54.0" height="15.4" rx="2" fill="#4F46E5"/><text x="114.0" y="185.59615384615384" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="middle">9</text><text x="114.0" y="226" fill="#64748B" font-family="Arial,sans-serif" font-size="9" font-weight="400" text-anchor="middle">2026-12-18</text><rect x="205.0" y="202.6" width="54.0" height="3.4" rx="2" fill="#818CF8"/><text x="232.0" y="197.57692307692307" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="middle">2</text><text x="232.0" y="226" fill="#64748B" font-family="Arial,sans-serif" font-size="9" font-weight="400" text-anchor="middle">2026-12-20</text><rect x="323.0" y="28.0" width="54.0" height="178.0" rx="2" fill="#A5B4FC"/><text x="350.0" y="23.0" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="middle">104</text><text x="350.0" y="226" fill="#64748B" font-family="Arial,sans-serif" font-size="9" font-weight="400" text-anchor="middle">2026-12-21</text><rect x="441.0" y="182.0" width="54.0" height="24.0" rx="2" fill="#C7D2FE"/><text x="468.0" y="177.03846153846155" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="middle">14</text><text x="468.0" y="226" fill="#64748B" font-family="Arial,sans-serif" font-size="9" font-weight="400" text-anchor="middle">2026-12-22</text><rect x="559.0" y="115.3" width="54.0" height="90.7" rx="2" fill="#3730A3"/><text x="586.0" y="110.28846153846153" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="10" font-weight="700" text-anchor="middle">53</text><text x="586.0" y="226" fill="#64748B" font-family="Arial,sans-serif" font-size="9" font-weight="400" text-anchor="middle">2026-12-23</text></svg></div>
+  <figcaption>Uses recorded completion dates.</figcaption>
+</figure>
+
+<figure class="chart-figure chart-wide">
+  <h3>Completed work by type</h3>
+  <div class="chart-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 201" role="img" aria-label="Completed work by type"><title>Completed work by type</title><text x="8" y="17" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="start">items</text><text x="8" y="47" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">Feature</text><rect x="180" y="35" width="420.0" height="16" rx="2" fill="#4F46E5"/><text x="615" y="47" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="start">84</text><text x="8" y="78" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">User Story</text><rect x="180" y="66" width="195.0" height="16" rx="2" fill="#818CF8"/><text x="615" y="78" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="start">39</text><text x="8" y="109" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">Bug</text><rect x="180" y="97" width="140.0" height="16" rx="2" fill="#A5B4FC"/><text x="615" y="109" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="start">28</text><text x="8" y="140" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">Task</text><rect x="180" y="128" width="110.0" height="16" rx="2" fill="#C7D2FE"/><text x="615" y="140" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="start">22</text><text x="8" y="171" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="400" text-anchor="start">Epic</text><rect x="180" y="159" width="45.0" height="16" rx="2" fill="#3730A3"/><text x="615" y="171" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="start">9</text></svg></div>
+  <figcaption>Counts completed items in the selected week.</figcaption>
+</figure>
+</div>
+  </section>
+  
+
+  
+  <section class="articles-section"><h2 class="section-heading">Work in focus</h2><div class="article-grid">
+    <article class="short-article"><p class="article-kicker">Completed work</p><h3>Risk Assessment:RecallGovern Board: Safety risk dimension</h3><p>Completed during the selected reporting week.</p></article><article class="short-article"><p class="article-kicker">Completed work</p><h3>Non Functional Requirement for Stage 7 Root Cause Analysis</h3><p>Completed during the selected reporting week.</p></article><article class="short-article"><p class="article-kicker">Completed work</p><h3>Governance Decision:RecallGovern Board: Frozen evidence snapshot</h3><p>Completed during the selected reporting week.</p></article><article class="short-article"><p class="article-kicker">Completed work</p><h3>Non Functional Requirement for Stage 8 Population Assessment</h3><p>Completed during the selected reporting week.</p></article>
+  </div></section>
+  
+
+  
+  <section class="attention-section"><h2 class="section-heading">Needs attention</h2><p class="section-intro">These are indicators for review, not confirmed delivery problems.</p><div class="attention-grid">
+    <article class="attention-item"><span class="attention-count">12</span><div><h3>Overdue work to review</h3><p>Target date passed and the item remains open in the latest extract; investigate before treating it as a confirmed delivery problem.</p></div></article>
+  </div></section>
+  
+
+  
+  <section class="ahead-section"><h2 class="section-heading">Looking ahead</h2><p class="section-intro">Recorded targets for the next reporting week; no completion forecast is implied.</p><div class="article-grid">
+    <article class="short-article"><p class="article-kicker">Recorded target · 25 Dec</p><h3>Cloud Security Review (CSPM)</h3></article><article class="short-article"><p class="article-kicker">Recorded target · 25 Dec</p><h3>DNS Approval</h3></article><article class="short-article"><p class="article-kicker">Recorded target · 25 Dec</p><h3>Application WAF</h3></article>
+  </div></section>
+  
+</article>
+
+
+
+<section class="sprint-section"><div class="section-top"><h2 class="section-heading">Across the sprint</h2><p>Sprint 24 &nbsp;·&nbsp; 16–29 Dec 2026 &nbsp;·&nbsp; Provisional</p></div><p class="section-intro">These figures cover the whole selected sprint and are separate from the weekly edition.</p>
+  
+
+<section class="key-numbers" aria-label="Sprint figures">
+  <h2 class="section-heading">Sprint figures</h2>
+  <div class="metric-strip">
+    <div class="metric-item"><span class="metric-value">384.9 SP</span><span class="metric-name">Planned sprint points</span></div>
+  </div>
+</section>
+
+
+  
+</section>
+
+
+
+<section class="snapshot-section"><div class="section-top"><h2 class="section-heading">The latest picture</h2><p>Snapshot · 24 Dec 2026</p></div><div class="snapshot-grid">
+  <article class="snapshot-item"><p class="article-kicker">Additional insight</p><h3>Backlog at a glance</h3><p class="snapshot-lead">2,177.2 SP remaining</p><p>Of 16,633.5 SP recorded across 38 team snapshots, 14,456.3 SP are complete. 54.6 SP are refined and 2,122.6 SP await refinement.</p></article>
+</div><div class="figure-grid">
+<figure class="chart-figure chart-wide">
+  <h3>Latest backlog composition</h3>
+  <div class="chart-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 150" role="img" aria-label="Latest backlog composition"><title>Latest backlog composition</title><text x="25" y="41" fill="#1E1B4B" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="start">Backlog</text><rect x="25" y="50" width="570" height="23" rx="3" fill="#DFE2ED"/><rect x="25" y="50" width="495.4" height="23" rx="3" fill="#4F46E5"/><rect x="520.4" y="50" width="74.6" height="23" rx="3" fill="#818CF8"/><text x="25" y="92" fill="#64748B" font-family="Arial,sans-serif" font-size="10" font-weight="400" text-anchor="start">Completed: 14,456.3  ·  Remaining: 2,177.2 SP</text></svg></div>
+  <figcaption>Latest snapshot totals; these are not weekly completions.</figcaption>
+</figure>
+</div></section>
+
+
+<footer class="publication-footer"><span>PRODIFY &nbsp;·&nbsp; The Product Weekly</span><span>Work items last updated 23 Dec 2026; Pull requests last updated 23 Dec 2026; Copilot usage last updated 22 Dec 2026; Copilot cost last updated 23 Dec 2026.</span></footer>
+
+  </main>
+</body>
+</html>

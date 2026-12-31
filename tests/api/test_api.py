@@ -124,7 +124,8 @@ def test_sprint_snapshots_and_export(client):
     exported = client.get("/api/v1/newspaper/export?as_of=2026-12-24", headers=auth)
     assert exported.status_code == 200
     assert "attachment" in exported.headers["content-disposition"]
-    assert "Project_data.xlsx" in exported.text
+    assert "The Executive Weekly" in exported.text
+    assert "Project_data.xlsx" not in exported.text
 
 
 def test_values_reconcile_with_the_reporting_database(client):
