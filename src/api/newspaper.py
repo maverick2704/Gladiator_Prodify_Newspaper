@@ -11,39 +11,40 @@ from src.reporting.weekly.work_items import planned_target_filter
 
 from .evidence import snapshot_evidence, sprint_evidence, weekly_evidence
 from .sources import reference
+from .dashboard_reporting import comparison, story, charts, attention_groups
 
 
-def _annotate(cards, mapping, evidence):
+def _annotate(cards, mapping, evidence, include_sources=True):
     by_name = {name: key for key, name in mapping}
     result = []
     for card in cards:
         key = by_name[card["name"]]
-        refs = evidence(key)
+        refs = evidence(key) if include_sources else []
         result.append({**card, "id": key, "sources": refs,
-                       "status": "available" if refs else "no_records"})
+                       "status": "available" if refs or card["value"] is not None else "no_records"})
     return result
 
 
-def weekly_cards(db, role, start, end, as_of, extract_date, team_id):
+def weekly_cards(db, role, start, end, as_of, extract_date, team_id, include_sources=True):
     cards = weekly(db, role, start, end, as_of, extract_date, team_id)
-    return _annotate(cards, WEEKLY[role], lambda key: weekly_evidence(db, key, start, end, team_id, as_of=as_of))
+    return _annotate(cards, WEEKLY[role], lambda key: weekly_evidence(db, key, start, end, team_id, as_of=as_of), include_sources)
 
 
-def sprint_cards(db, role, sprint_id, team_id):
+def sprint_cards(db, role, sprint_id, team_id, include_sources=True):
     result = sprint_insights(db, role, sprint_id, team_id)
     return {**result, "metrics": _annotate(result["metrics"], SPRINT[role],
-                                          lambda key: sprint_evidence(db, key, sprint_id, team_id))}
+                                          lambda key: sprint_evidence(db, key, sprint_id, team_id), include_sources)}
 
 
-def snapshot_cards(db, role, team_id, extract_date):
+def snapshot_cards(db, role, team_id, extract_date, include_sources=True):
     cards = additional_insights(db, role, team_id)
     return {"as_of": extract_date.isoformat(), "metrics": _annotate(
-        cards, SNAPSHOTS[role], lambda key: snapshot_evidence(db, key, team_id))}
+        cards, SNAPSHOTS[role], lambda key: snapshot_evidence(db, key, team_id), include_sources)}
 
 
 def _headline(cards):
     selected = [card for card in cards if isinstance(card["value"], (int, float))
-                and card["value"] is not None and card["sources"]][:2]
+                and card["value"] is not None][:2]
     if not selected:
         return {"text": "No data for this period", "sources": []}
     text = "; ".join(f"{card['value']} {card['name'].lower()}" for card in selected)
@@ -118,7 +119,7 @@ def _attention(db, role, as_of, team_id):
              "sources": [reference("work_item", row)]} for row in rows]
 
 
-def build(db, role, as_of: date, extract_date: date, team_id=None):
+def build(db, role, as_of: date, extract_date: date, team_id=None, include_sources=True):
     latest_dates = {
         "work items": db.execute("SELECT max(date(state_changed_at)) FROM work_item").fetchone()[0],
         "pull requests": db.execute("SELECT max(date(created_at)) FROM pull_request").fetchone()[0],
@@ -130,16 +131,21 @@ def build(db, role, as_of: date, extract_date: date, team_id=None):
     editions = []
     for name, offset in (("past", -7), ("current", 0), ("next", 7)):
         start, end = date_range(as_of, offset)
-        cards = weekly_cards(db, role, start, end, as_of, extract_date, team_id)
+        cards = weekly_cards(db, role, start, end, as_of, extract_date, team_id, include_sources)
         future = name == "next"
-        editions.append({
+        edition = {
             "name": name, "start_date": start, "end_date": end,
             "headline": _next_headline(cards) if future else _headline(cards), "metrics": cards,
             "stories": _stories(db, role, start, end, team_id, future, as_of) if cards else [],
             "attention": _attention(db, role, as_of, team_id) if name == "current" and as_of == extract_date else [],
             "notes": (["Next-week targets use the latest recorded target dates and assignment; completion is evaluated as of the selected date"] if future and cards else [])
                 + (["Attention rules require the extract's as-of date"] if name == "current" and as_of != extract_date else []),
-        })
+        }
+        edition["comparison"] = comparison(db, role, edition, as_of, extract_date, team_id)
+        edition["story"] = story(role, edition, edition["comparison"])
+        edition["charts"] = charts(db, role, edition, team_id, as_of)
+        edition["attention_groups"] = attention_groups(db, role, edition, as_of, extract_date, team_id)
+        editions.append(edition)
     return {"role_id": role, "team_id": team_id, "as_of": as_of.isoformat(),
             "data_as_of": extract_date.isoformat(), "week_rule": "Rolling seven-day windows ending on as-of date",
             "freshness_notices": notices, "editions": editions}

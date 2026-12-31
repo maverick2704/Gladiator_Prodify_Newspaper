@@ -1,15 +1,14 @@
 import { formatMetric, shortLabel } from '../format'
+import MetricTooltip from './dashboard/MetricTooltip'
+import { metricInfo } from '../config/dashboard'
 
-export default function MetricCard({ metric, note, onEvidence }) {
-  const hasEvidence = Boolean(metric?.sources?.length)
-  return (
-    <article className="min-w-0 rounded-lg border border-[#d9ddef] bg-white p-3 shadow-[0_1px_2px_rgba(29,27,76,.025)]">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="truncate text-xs font-semibold leading-5 text-[#5b6785]" title={shortLabel(metric)}>{shortLabel(metric)}</h3>
-        <button className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-[#5145ec] hover:bg-[#e9e8fd] disabled:cursor-default disabled:text-[#adb2cb]" title={hasEvidence ? `View evidence for ${metric.name}` : 'No source records for this metric'} aria-label={hasEvidence ? `View evidence for ${metric.name}` : `No source records for ${metric.name}`} onClick={() => onEvidence(metric)} disabled={!hasEvidence}>i</button>
-      </div>
-      <p className="mt-1 truncate text-[27px] font-semibold leading-none text-[#5145ec]" title={formatMetric(metric)}>{formatMetric(metric)}</p>
-      <p className="mt-1.5 min-h-4 truncate text-xs text-[#66718d]" title={note || metric.coverage || metric.detail || ''}>{note || metric.coverage || metric.detail || (hasEvidence ? `${metric.sources.length} source record${metric.sources.length === 1 ? '' : 's'}` : 'No records for this period')}</p>
-    </article>
-  )
+export default function MetricCard({ metric, comparison, period, scope, section = 'weekly', onEvidence }) {
+  const info = metricInfo(metric.id, section)
+  const delta = comparison?.delta
+  const change = delta == null ? null : `${delta > 0 ? '↑' : delta < 0 ? '↓' : '→'} ${comparison.change_unit === 'pp' ? `${Math.abs(delta)} pp` : comparison.percent_change == null ? `${Math.abs(delta)} ${metric.unit || ''}` : `${Math.abs(comparison.percent_change)}%`}`
+  const tone = info.direction === 'neutral' || delta === 0 ? 'neutral' : (delta > 0) === (info.direction === 'higher') ? 'good' : 'watch'
+  return <article className="panel metric-card"><div className="metric-top"><span className="icon-badge" aria-hidden="true">{({ prs_created: '⌘', prs_merged: '⑂', pr_cycle: '◷', pr_rework: '⚠', tokens: '✦', spending: '$', bugs: '◇' })[metric.id] || '▥'}</span><MetricTooltip metric={metric} period={period} scope={scope} previous={comparison?.previous} section={section} /></div>
+    <div className="metric-value-row"><strong>{formatMetric(metric)}</strong>{change && <span className={`change-pill ${tone}`}>{change}</span>}</div><p className="metric-label">{shortLabel(metric)}</p>
+    <button className="evidence-link" onClick={() => onEvidence(metric)} type="button">View source evidence <span aria-hidden="true">↗</span></button>
+  </article>
 }

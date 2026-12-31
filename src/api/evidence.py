@@ -31,7 +31,7 @@ def weekly_evidence(db, key, start, end, team_id=None, person_id=None, as_of=Non
         if key == "completed_points":
             extra += " AND w.story_points IS NOT NULL"
         if key == "late_features":
-            extra += " AND w.issue_type='Feature' AND w.target_date IS NOT NULL"
+            extra += " AND w.issue_type='Feature' AND w.target_date IS NOT NULL AND date(w.completed_at)>w.target_date"
         if key == "assigned_completed":
             extra += " AND w.assignee_id IS NOT NULL"
             if person_id is not None:

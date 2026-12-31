@@ -117,3 +117,7 @@ Run the API tests with `python -m pytest -q tests/api` from the project root. Th
 ## Documentation
 
 The [schema diagram](docs/database/database-schema.svg) shows the tables and foreign keys in `database/sql/schema.sql`. Regenerate it with `python docs/database/generate_schema_svg.py` (Graphviz `dot` required). The original source analysis and ETL specification are in [docs/database/report.md](docs/database/report.md).
+
+## Role dashboard
+
+The shared storytelling dashboard and its API contract are described in [docs/dashboard.md](docs/dashboard.md). It supports all five roles with the existing cookie authentication, a real sprint selector, weekly comparisons, source-linked charts, and paged evidence. Start the API and frontend using the commands above. The export remains an HTML file and follows the selected edition and sprint.

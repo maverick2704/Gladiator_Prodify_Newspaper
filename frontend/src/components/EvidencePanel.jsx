@@ -1,73 +1,47 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { formatMetric } from '../format'
+import { formatMetric, formatNumber, formatRange } from '../format'
+import { metricInfo } from '../config/dashboard'
 
-const PAGE_SIZE = 5
-
-function RecordDetails({ reference, onBack }) {
-  const [record, setRecord] = useState(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let active = true
-    api(`/sources/${encodeURIComponent(reference.id)}`).then(result => { if (active) setRecord(result.record) }).catch(err => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [reference])
-  return <div className="mt-5">
-    <button className="text-sm font-semibold text-[#5145ec]" onClick={onBack}>← Back to evidence</button>
-    <h3 className="mt-4 text-xl font-semibold">Raw source record</h3>
-    <p className="mt-1 text-sm text-[#66718d]">{reference.file} · {reference.record}</p>
-    {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-    {!record && !error && <p className="mt-4 text-sm text-[#66718d]">Loading record…</p>}
-    {record && <dl className="mt-5 divide-y divide-[#e2e4f1] rounded-lg border border-[#d9ddef] bg-white px-4">{Object.entries(record).map(([key, value]) => <div key={key} className="grid gap-1 py-3 text-sm sm:grid-cols-[180px_1fr]"><dt className="font-semibold text-[#5b6785]">{key.replaceAll('_', ' ')}</dt><dd className="break-words">{value == null ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd></div>)}</dl>}
-  </div>
-}
-
-export default function EvidencePanel({ metric, context, onClose }) {
-  const [tab, setTab] = useState('explanation')
+export default function EvidencePanel({ metric, section, startDate, endDate, sprintId, pointLabel, scope, source, teamId, onClose }) {
+  const [tab, setTab] = useState('calculation')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
-  const refs = metric.sources || []
-  const pages = Math.max(1, Math.ceil(refs.length / PAGE_SIZE))
-  const visible = refs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  useEffect(() => { setTab('explanation'); setPage(1); setSelected(null) }, [metric])
+  const localRefs = source ? [source] : metric.sources || []
+  const canPage = Boolean(section && metric.id)
+  const period = section === 'weekly' ? formatRange(startDate, endDate) : section === 'sprint' ? `Sprint ${sprintId}` : section === 'snapshot' ? 'Latest snapshot' : ''
+  const info = metricInfo(metric.id, section)
+  useEffect(() => { setTab('calculation'); setPage(1); setSelected(null) }, [metric, section, startDate, endDate, sprintId, teamId])
   useEffect(() => {
-    function onKeyDown(event) { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
-  return <div className="fixed inset-0 z-40 flex bg-[#10102d]/45" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section role="dialog" aria-modal="true" aria-label={`Source evidence for ${metric.name}`} className="ml-auto h-full w-full max-w-[940px] overflow-y-auto bg-white p-5 shadow-2xl sm:p-8">
-      <div className="flex items-start justify-between gap-4">
-        <div><h2 className="text-2xl font-semibold">Source evidence</h2><p className="mt-1 text-sm text-[#66718d]">{metric.name} / {context}</p></div>
-        <button onClick={onClose} className="shrink-0 rounded px-2 py-1 text-sm font-semibold text-[#5145ec] hover:bg-[#e9e8fd]">Close ×</button>
-      </div>
-      {selected ? <RecordDetails reference={selected} onBack={() => setSelected(null)} /> : <>
-        <div className="mt-5 flex gap-2 border-b border-[#d9ddef] pb-3">
-          <button className={`tab-button ${tab === 'explanation' ? 'tab-button-active' : ''}`} onClick={() => setTab('explanation')}>How it is calculated</button>
-          <button className={`tab-button ${tab === 'technical' ? 'tab-button-active' : ''}`} onClick={() => setTab('technical')}>Technical details</button>
-        </div>
-        <div className="mt-5 flex items-center gap-5 rounded-lg bg-[#edecff] p-5">
-          <strong className="text-4xl text-[#5145ec]">{metric.value == null ? 'Record' : formatMetric(metric)}</strong>
-          <div><p className="font-semibold">{metric.name}</p><p className="mt-1 text-sm text-[#66718d]">{metric.detail || metric.coverage || `${refs.length} contributing source record${refs.length === 1 ? '' : 's'} in this view.`}</p></div>
-        </div>
-        {tab === 'explanation' ? <>
-          <h3 className="mt-6 text-lg font-semibold">How this value is reported</h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <div className="info-step"><b>1. Select the scope</b><p>{context}</p></div>
-            <div className="info-step"><b>2. Read the measure</b><p>{metric.name} · {metric.kind || 'reported'}</p></div>
-            <div className="info-step"><b>3. Check the evidence</b><p>{refs.length} source reference{refs.length === 1 ? '' : 's'} supplied by the API.</p></div>
-          </div>
-        </> : <div className="mt-6 rounded-lg border border-[#d9ddef] p-4 text-sm">
-          <h3 className="text-lg font-semibold">Technical details</h3>
-          <dl className="mt-3 grid gap-3 sm:grid-cols-[160px_1fr]"><dt className="font-semibold text-[#66718d]">Source field</dt><dd className="break-all">{metric.source || '—'}</dd><dt className="font-semibold text-[#66718d]">Measure type</dt><dd>{metric.kind || '—'}</dd><dt className="font-semibold text-[#66718d]">Coverage</dt><dd>{metric.coverage || '—'}</dd><dt className="font-semibold text-[#66718d]">Status</dt><dd>{metric.status || '—'}</dd></dl>
-        </div>}
-        <div className="mt-7 flex items-end justify-between gap-3"><div><h3 className="text-lg font-semibold">The contributing records</h3><p className="text-sm text-[#66718d]">Select a reference to inspect its raw record.</p></div><span className="text-xs text-[#66718d]">Rows per page: {PAGE_SIZE}</span></div>
-        {refs.length ? <div className="mt-3 overflow-x-auto rounded-lg border border-[#d9ddef]">
-          <table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-[#1d1b4c] text-white"><tr><th className="p-3">Source file</th><th className="p-3">Record location</th><th className="p-3">Action</th></tr></thead><tbody>{visible.map(ref => <tr key={ref.id} className="border-t border-[#e2e4f1] even:bg-[#f6f6fb]"><td className="p-3">{ref.file}</td><td className="p-3">{ref.record}</td><td className="p-3"><button className="font-semibold text-[#5145ec] hover:underline" onClick={() => setSelected(ref)}>Inspect raw record</button></td></tr>)}</tbody></table>
-        </div> : <p className="mt-4 text-sm text-[#66718d]">No source records are available for this metric.</p>}
-        {refs.length > PAGE_SIZE && <div className="mt-4 flex items-center justify-between gap-2 text-sm"><span className="text-[#66718d]">Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, refs.length)} of {refs.length}</span><div className="flex items-center gap-2"><button className="pager" disabled={page === 1} onClick={() => setPage(page - 1)}>Prev</button><span>{page} / {pages}</span><button className="pager" disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button></div></div>}
-      </>}
-    </section>
-  </div>
+    if (!canPage) return
+    let active = true
+    setLoading(true); setError('')
+    const params = new URLSearchParams({ section, metric_id: metric.id, page: String(page), page_size: String(pageSize) })
+    if (startDate) params.set('start_date', startDate)
+    if (endDate) params.set('end_date', endDate)
+    if (sprintId != null) params.set('sprint_id', String(sprintId))
+    if (pointLabel) params.set('point_label', pointLabel)
+    if (teamId != null) params.set('team_id', String(teamId))
+    api(`/evidence?${params}`).then(result => { if (active) setData(result) }).catch(err => { if (active) setError(err.message) }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [canPage, section, metric.id, page, pageSize, startDate, endDate, sprintId, pointLabel, teamId])
+  useEffect(() => { const escape = event => { if (event.key === 'Escape') onClose() }; window.addEventListener('keydown', escape); return () => window.removeEventListener('keydown', escape) }, [onClose])
+  useEffect(() => {
+    if (!selected) return
+    let active = true
+    api(`/sources/${encodeURIComponent(selected.id)}`).then(result => { if (active) setSelected({ ...selected, record: result.record }) }).catch(err => { if (active) setSelected({ ...selected, error: err.message }) })
+    return () => { active = false }
+  }, [selected?.id])
+  const refs = canPage ? data?.records || [] : localRefs.slice((page - 1) * pageSize, page * pageSize)
+  const total = canPage ? data?.total || 0 : localRefs.length
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const goPage = next => { setSelected(null); setPage(next) }
+  return <div className="drawer-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}><section className="evidence-drawer" role="dialog" aria-modal="true" aria-label={`Evidence for ${metric.name}`}><div className="drawer-head"><div><p className="eyebrow">Source evidence</p><h2>{metric.name}</h2><p>{period}{period && scope ? ' · ' : ''}{scope}</p></div><button onClick={onClose} aria-label="Close evidence">×</button></div>
+    {selected ? <div className="drawer-body"><button className="subtle-button" onClick={() => setSelected(null)}>← Back to evidence</button><h3 className="mt-heading">Source record</h3>{selected.error && <p role="alert" className="error-box">{selected.error}</p>}{!selected.record && !selected.error && <p role="status">Loading record…</p>}{selected.record && <dl className="record-grid">{Object.entries(selected.record).map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt><dd>{value == null ? '—' : String(value)}</dd></div>)}</dl>}</div> : <><div className="drawer-tabs" role="tablist"><button role="tab" aria-selected={tab === 'calculation'} onClick={() => setTab('calculation')}>How it is calculated</button><button role="tab" aria-selected={tab === 'technical'} onClick={() => setTab('technical')}>Technical details</button></div><div className="drawer-body"><div className="drawer-value"><strong>{metric.value == null ? 'Record' : formatMetric(metric)}</strong><span>{metric.name}</span></div>{tab === 'calculation' ? <div className="drawer-copy"><h3>What this means</h3><p>{info.definition}</p><h3>Calculation</h3><p>{metric.detail || info.method}</p><p><b>Scope:</b> {scope || 'Authorized reporting scope'}{period ? ` · ${period}` : ''}</p>{data?.calculation && <><p><b>Eligible records:</b> {formatNumber(data.calculation.eligible_count)}</p>{data.calculation.sum != null && <p><b>Sum of eligible values:</b> {formatNumber(data.calculation.sum)}{metric.unit === '%' ? ' percentage points' : metric.unit ? ` ${metric.unit}` : ''}{['pr_cycle', 'pr_rework', 'pr_size', 'pr_pickup', 'pr_review'].includes(metric.id) && ` ÷ ${data.calculation.eligible_count} eligible records`}</p>}{data.calculation.numerator != null && <p><b>Numerator / denominator:</b> {formatNumber(data.calculation.numerator)} / {formatNumber(data.calculation.denominator)}{data.calculation.denominator ? ' × 100' : ' (no valid denominator)'}</p>}{data.calculation.excluded_count > 0 && <p><b>Excluded missing values:</b> {data.calculation.excluded_count}</p>}</>}{metric.coverage && <p>{metric.coverage}</p>}</div> : <div className="drawer-copy"><h3>Technical details</h3><dl className="technical-list"><dt>Source field</dt><dd>{metric.source || 'See contributing records'}</dd><dt>Aggregation</dt><dd>{info.method}</dd><dt>Measure type</dt><dd>{metric.kind || 'Recorded'}</dd><dt>Status</dt><dd>{metric.status || 'Available'}</dd></dl></div>}
+      <div className="evidence-table-head"><h3>Contributing records</h3><label>Rows per page <select value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1) }}>{[10, 25, 50].map(n => <option key={n}>{n}</option>)}</select></label></div>{loading && <p role="status">Loading evidence…</p>}{error && <p role="alert" className="error-box">{error}</p>}{!loading && !error && (refs.length ? <div className="evidence-rows">{refs.map(ref => <button key={ref.id} onClick={() => setSelected(ref)}><span><strong>{ref.label || ref.record}</strong><small>{ref.contribution != null ? `Contribution: ${formatNumber(ref.contribution)} · ` : ''}{tab === 'technical' ? `${ref.file} · ${ref.record}` : 'Select to inspect source'}</small></span><b aria-hidden="true">›</b></button>)}</div> : <p className="empty-chart">No source records are available.</p>)}<div className="pagination"><span>Showing {total ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, total)} of {total}</span><div><button disabled={page <= 1} onClick={() => goPage(page - 1)}>Previous</button>{Array.from({ length: Math.min(5, pages) }, (_, i) => Math.max(1, Math.min(pages - 4, page - 2)) + i).map(n => <button key={n} aria-current={page === n ? 'page' : undefined} onClick={() => goPage(n)}>{n}</button>)}<button disabled={page >= pages} onClick={() => goPage(page + 1)}>Next</button></div></div></div></>}
+  </section></div>
 }
