@@ -112,10 +112,12 @@ def charts(db, role, edition, team_id, as_of=None):
 
 
 def attention_groups(db, role, edition, as_of, extract_date, team_id):
-    if edition["name"] != "current" or as_of != extract_date:
+    if edition["name"] != "current":
         return []
     groups = []
     if role == "DEVOPS":
+        if as_of != extract_date:
+            return []
         cutoff = (as_of - timedelta(days=ATTENTION_THRESHOLDS["open_pr_days"])).isoformat()
         conditions = [
             ("high_rework", "High rework PRs", "p.merged_at IS NOT NULL AND date(p.merged_at) BETWEEN ? AND ? AND p.rework_rate>=?", (edition["start_date"], edition["end_date"], ATTENTION_THRESHOLDS["high_rework_rate"]), "Rework is at least 50% on these merged PRs; review the cause.", "Review indicator"),
@@ -131,13 +133,20 @@ def attention_groups(db, role, edition, as_of, extract_date, team_id):
         team_clause = " AND w.team_id=?" if team_id is not None else ""
         feature_clause = " AND w.issue_type='Feature'" if role == "PM" else ""
         assigned_clause = " AND w.assignee_id IS NOT NULL" if role == "TEAM" else ""
-        args = (as_of.isoformat(),) + ((team_id,) if team_id is not None else ())
-        rows = db.execute("SELECT w.* FROM work_item w WHERE w.target_date<? AND w.status NOT IN ('Done','Closed','Removed')" + team_clause + feature_clause + assigned_clause + " ORDER BY w.work_item_id", args).fetchall()
+        # Use created/completed dates when viewing an earlier as_of date; latest status otherwise.
+        if as_of < extract_date:
+            status_clause, status_params = planned_target_filter(as_of.isoformat(), "w.")
+            why = "Target date passed and the item was open as of the selected date (from created/completed dates)."
+            rule = "Open item with target date before the as-of date"
+        else:
+            status_clause, status_params = " AND w.status NOT IN ('Done','Closed','Removed')", ()
+            why = "Target date passed and the item remains open in the latest extract; investigate before treating it as a confirmed delivery problem."
+            rule = "Open item with target date before the extract date"
+        args = (as_of.isoformat(),) + status_params + ((team_id,) if team_id is not None else ())
+        rows = db.execute("SELECT w.* FROM work_item w WHERE w.target_date<?" + status_clause + team_clause + feature_clause + assigned_clause + " ORDER BY w.work_item_id", args).fetchall()
         if rows:
             groups.append({"id": "overdue", "title": "Overdue work to review", "count": len(rows),
-                           "why": "Target date passed and the item remains open in the latest extract; investigate before treating it as a confirmed delivery problem.",
-                           "severity": "Review indicator", "rule": "Open item with target date before the extract date",
-                           "sources": []})
+                           "why": why, "severity": "Review indicator", "rule": rule, "sources": []})
     return groups
 
 

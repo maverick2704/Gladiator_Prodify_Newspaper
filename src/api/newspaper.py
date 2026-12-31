@@ -97,8 +97,10 @@ def _stories(db, role, start, end, team_id, future, as_of):
     return [{"text": f"Completed: {row['title']}", "sources": [reference("work_item", row)]} for row in rows]
 
 
-def _attention(db, role, as_of, team_id):
+def _attention(db, role, as_of, team_id, extract_date=None):
     if role == "DEVOPS":
+        if extract_date is not None and as_of != extract_date:
+            return []
         cutoff = (as_of - timedelta(days=3)).isoformat()
         rows = db.execute(
             "SELECT p.*,r.name AS repo_name FROM pull_request p JOIN repository r USING(repository_id) "
@@ -109,13 +111,20 @@ def _attention(db, role, as_of, team_id):
                  "sources": [reference("pull_request", row)]} for row in rows]
     clause = " AND w.team_id=?" if team_id is not None else ""
     extra = " AND w.issue_type='Feature'" if role == "PM" else ""
-    params = (as_of.isoformat(),) + ((team_id,) if team_id is not None else ())
+    # Use created/completed dates when viewing an earlier as_of date; latest status otherwise.
+    if extract_date is not None and as_of < extract_date:
+        status_clause, status_params = planned_target_filter(as_of.isoformat(), "w.")
+        rule = "Open work item with target date before as-of date (from created/completed dates)"
+    else:
+        status_clause, status_params = " AND w.status NOT IN ('Done','Closed','Removed')", ()
+        rule = "Open work item with target date before as-of date in the latest extract"
+    params = (as_of.isoformat(),) + status_params + ((team_id,) if team_id is not None else ())
     rows = db.execute(
-        "SELECT w.* FROM work_item w WHERE w.target_date<? "
-        "AND w.status NOT IN ('Done','Closed','Removed')" + clause + extra +
+        "SELECT w.* FROM work_item w WHERE w.target_date<?"
+        + status_clause + clause + extra +
         " ORDER BY w.target_date,w.work_item_id LIMIT 10", params).fetchall()
     return [{"text": f"Open item past target {row['target_date']}: {row['title']}",
-             "rule": "Open work item with target date before as-of date in the latest extract",
+             "rule": rule,
              "sources": [reference("work_item", row)]} for row in rows]
 
 
@@ -137,9 +146,9 @@ def build(db, role, as_of: date, extract_date: date, team_id=None, include_sourc
             "name": name, "start_date": start, "end_date": end,
             "headline": _next_headline(cards) if future else _headline(cards), "metrics": cards,
             "stories": _stories(db, role, start, end, team_id, future, as_of) if cards else [],
-            "attention": _attention(db, role, as_of, team_id) if name == "current" and as_of == extract_date else [],
+            "attention": _attention(db, role, as_of, team_id, extract_date) if name == "current" else [],
             "notes": (["Next-week targets use the latest recorded target dates and assignment; completion is evaluated as of the selected date"] if future and cards else [])
-                + (["Attention rules require the extract's as-of date"] if name == "current" and as_of != extract_date else []),
+                + (["Attention rules require the extract's as-of date"] if name == "current" and as_of != extract_date and role == "DEVOPS" else []),
         }
         edition["comparison"] = comparison(db, role, edition, as_of, extract_date, team_id)
         edition["story"] = story(role, edition, edition["comparison"])
