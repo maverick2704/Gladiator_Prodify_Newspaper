@@ -116,14 +116,14 @@ def attention_groups(db, role, edition, as_of, extract_date, team_id):
         return []
     groups = []
     if role == "DEVOPS":
-        if as_of != extract_date:
-            return []
         cutoff = (as_of - timedelta(days=ATTENTION_THRESHOLDS["open_pr_days"])).isoformat()
         conditions = [
             ("high_rework", "High rework PRs", "p.merged_at IS NOT NULL AND date(p.merged_at) BETWEEN ? AND ? AND p.rework_rate>=?", (edition["start_date"], edition["end_date"], ATTENTION_THRESHOLDS["high_rework_rate"]), "Rework is at least 50% on these merged PRs; review the cause.", "Review indicator"),
             ("slow_pr", "Slow PRs", "p.merged_at IS NOT NULL AND date(p.merged_at) BETWEEN ? AND ? AND p.cycle_time_hrs>?", (edition["start_date"], edition["end_date"], ATTENTION_THRESHOLDS["slow_pr_hours"]), "Cycle time exceeded 24 hours; inspect flow and review timing.", "Review indicator"),
-            ("aging_open", "Aging open PRs", "p.state='open' AND date(p.created_at)<=?", (cutoff,), "These PRs have been open at least three days in the latest extract.", "Review indicator"),
         ]
+        # Aging open PRs use the latest extract's open state, so only include them on extract_date.
+        if as_of == extract_date:
+            conditions.append(("aging_open", "Aging open PRs", "p.state='open' AND date(p.created_at)<=?", (cutoff,), "These PRs have been open at least three days in the latest extract.", "Review indicator"))
         for key, title, condition, params, why, severity in conditions:
             rows = db.execute("SELECT p.*,r.name AS repo_name FROM pull_request p JOIN repository r USING(repository_id) WHERE " + condition + " ORDER BY p.repository_id,p.pr_number", params).fetchall()
             if rows:
