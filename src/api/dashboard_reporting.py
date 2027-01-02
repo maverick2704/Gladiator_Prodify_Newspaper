@@ -35,7 +35,7 @@ def comparison(db, role, edition, as_of, extract_date, team_id):
             "previous": {"start_date": previous_start, "end_date": previous_end}, "metrics": rows}
 
 
-def story(role, edition, compare):
+def story(role, edition, compare, team_name=None):
     if edition["name"] == "next":
         return {"headline": edition["headline"]["text"], "explanation": "Recorded target dates for work still open as of the selected date. Targets and assignments use the latest extract."}
     rows = compare.get("metrics", [])
@@ -45,6 +45,19 @@ def story(role, edition, compare):
         created_change = f"{abs(created['percent_change']):g}%" if created["percent_change"] is not None else f"{abs(created['delta']):g} PRs"
         return {"headline": "PR activity slowed while rework rose this week.",
                 "explanation": f"PRs created decreased by {created_change}, while average PR rework increased by {rework['delta']:g} percentage points compared with the previous seven-day period."}
+    assigned = by_id.get("assigned_completed")
+    if role == "TEAM" and assigned and assigned["delta"]:
+        direction = "declines" if assigned["delta"] < 0 else "rises"
+        percent = assigned["percent_change"]
+        change = f"{abs(percent):g}%" if percent is not None else f"{abs(assigned['delta']):g} assigned items"
+        explanation = (
+            f"{team_name or 'The team'} completed {assigned['current']:g} assigned work items "
+            f"compared with {assigned['previous']:g} in the previous week."
+        )
+        bugs = next((metric["value"] for metric in edition["metrics"] if metric["id"] == "bugs"), None)
+        if bugs:
+            explanation += " The team also resolved " + ("1 bug." if bugs == 1 else f"{bugs:g} bugs.")
+        return {"headline": f"Team delivery {direction} by {change} this week.", "explanation": explanation}
     priorities = {"DEVOPS": ["prs_created", "prs_merged", "pr_rework"],
                   "CXO": ["completed_count", "completed_points", "spending"],
                   "PM": ["features", "late_features", "stories"],

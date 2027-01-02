@@ -70,7 +70,8 @@ SNAPSHOTS = {
     "PM": (("backlog", "Current backlog"),),
     "DEVOPS": (),
     "SM": (("backlog", "Current backlog"),),
-    "TEAM": (("backlog", "Current backlog"),),
+    "TEAM": (("backlog", "Current backlog"),
+             ("work_in_progress", "Work in progress")),
 }
 
 

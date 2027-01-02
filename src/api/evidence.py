@@ -133,4 +133,7 @@ def snapshot_evidence(db, key, team_id=None):
     if key == "delivery_performance":
         return _refs("delivery_performance", db.execute(
             "SELECT * FROM delivery_performance WHERE 1=1" + clause + " ORDER BY dataset,team_id", params).fetchall())
+    if key == "work_in_progress":
+        return _refs("work_item", db.execute(
+            "SELECT * FROM work_item WHERE status='Active'" + clause + " ORDER BY work_item_id", params).fetchall())
     raise ValueError(f"No snapshot evidence rule for {key}")

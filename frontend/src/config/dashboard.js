@@ -28,7 +28,7 @@ export const roleDashboardConfig = {
     sprintCharts: ['sprint_progress', 'process_adherence'],
   },
   TEAM: {
-    label: 'Agile Team', title: 'The Team Weekly', desk: 'Team delivery', tag: 'WORK',
+    label: 'Agile Team', title: 'The Team\'s Weekly', desk: 'Team delivery', tag: 'WORK',
     deck: 'A weekly dispatch of completed work, reviews and next targets.', cover: 'engineering',
     primary: ['assigned_completed', 'bugs', 'stories', 'tasks', 'prs_created'],
     weeklyCharts: ['work_types', 'daily_delivery', 'daily_prs'],

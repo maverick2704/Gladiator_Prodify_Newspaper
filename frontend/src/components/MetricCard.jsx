@@ -48,7 +48,7 @@ function useAnimatedValue(metric, enabled) {
   return display
 }
 
-export default function MetricCard({ metric, comparison, period, scope, section = 'weekly', onEvidence }) {
+export default function MetricCard({ metric, comparison, period, scope, section = 'weekly', showPrevious, onEvidence }) {
   const cardRef = useRef(null)
   const [seen, setSeen] = useState(false)
 
@@ -74,7 +74,8 @@ export default function MetricCard({ metric, comparison, period, scope, section 
   const animatedText = useAnimatedValue(metric, seen)
   const info = metricInfo(metric.id, section)
   const delta = comparison?.delta
-  const change = delta == null ? null : `${delta > 0 ? '↑' : delta < 0 ? '↓' : '→'} ${comparison.change_unit === 'pp' ? `${Math.abs(delta)} pp` : comparison.percent_change == null ? `${Math.abs(delta)} ${metric.unit || ''}` : `${Math.abs(comparison.percent_change)}%`}`
+  const countUnit = metric.unit || (showPrevious ? (Math.abs(delta) === 1 ? 'item' : 'items') : '')
+  const change = delta == null ? null : `${delta > 0 ? '↑' : delta < 0 ? '↓' : '→'} ${comparison.change_unit === 'pp' ? `${Math.abs(delta)} pp` : comparison.percent_change == null ? `${Math.abs(delta)} ${countUnit}` : `${Math.abs(comparison.percent_change)}%`}`
   const tone = info.direction === 'neutral' || delta === 0 ? 'neutral' : (delta > 0) === (info.direction === 'higher') ? 'good' : 'watch'
 
   return <article ref={cardRef} className={`panel metric-card${seen ? ' is-revealed' : ''}`}>
@@ -82,6 +83,7 @@ export default function MetricCard({ metric, comparison, period, scope, section 
     <div className="metric-top"><p className="metric-label">{shortLabel(metric)}</p>
       {onEvidence && <MetricTooltip metric={metric} period={period} scope={scope} previous={comparison?.previous} section={section} />}
     </div>
+    {showPrevious && comparison?.previous != null && <p className="metric-previous">Previous week: {formatMetric({ ...metric, value: comparison.previous })}</p>}
     {onEvidence && <button className="evidence-link screen-only" onClick={() => onEvidence(metric)} type="button"
       aria-label={`View source evidence for ${metric.name}`}>Source evidence <span aria-hidden="true">↗</span></button>}
   </article>

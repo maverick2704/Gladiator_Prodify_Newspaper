@@ -137,6 +137,14 @@ def build(db, role, as_of: date, extract_date: date, team_id=None, include_sourc
     }
     notices = [f"{name}: Data not updated since {last}" for name, last in latest_dates.items()
                if last is not None and last < as_of.isoformat()]
+    team_name = None
+    latest_team_update = None
+    if role == "TEAM" and team_id is not None:
+        team = db.execute("SELECT name FROM team WHERE team_id=?", (team_id,)).fetchone()
+        team_name = team[0] if team else None
+        latest_team_update = db.execute(
+            "SELECT max(date(state_changed_at)) FROM work_item WHERE team_id=?", (team_id,)
+        ).fetchone()[0]
     editions = []
     for name, offset in (("past", -7), ("current", 0), ("next", 7)):
         start, end = date_range(as_of, offset)
@@ -151,7 +159,14 @@ def build(db, role, as_of: date, extract_date: date, team_id=None, include_sourc
                 + (["Attention rules require the extract's as-of date"] if name == "current" and as_of != extract_date and role == "DEVOPS" else []),
         }
         edition["comparison"] = comparison(db, role, edition, as_of, extract_date, team_id)
-        edition["story"] = story(role, edition, edition["comparison"])
+        edition["story"] = story(role, edition, edition["comparison"], team_name)
+        if not future and latest_team_update and latest_team_update < end:
+            latest_day = date.fromisoformat(latest_team_update)
+            end_day = date.fromisoformat(end)
+            edition["notes"].append(
+                f"Latest recorded team work-item update: {latest_day.day} {latest_day:%B %Y}. "
+                f"The reporting period ends {end_day.day} {end_day:%B %Y}."
+            )
         edition["charts"] = charts(db, role, edition, team_id, as_of)
         edition["attention_groups"] = attention_groups(db, role, edition, as_of, extract_date, team_id)
         editions.append(edition)

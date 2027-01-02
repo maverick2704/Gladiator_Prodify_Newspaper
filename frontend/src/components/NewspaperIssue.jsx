@@ -20,10 +20,10 @@ const covers = {
   planning: { image: planningCover, alt: 'Colleagues reviewing a project roadmap', caption: 'Project planning and delivery review' },
 }
 
-function MetricStrip({ metrics, comparison, period, scope, section, onEvidence }) {
+function MetricStrip({ metrics, comparison, period, scope, section, showPrevious, onEvidence }) {
   return <div className="metric-grid issue-metrics">
     {metrics.map(metric => <MetricCard key={metric.id} metric={metric} comparison={comparison?.[metric.id]}
-      period={period} scope={scope} section={section} onEvidence={onEvidence} />)}
+      period={period} scope={scope} section={section} showPrevious={showPrevious} onEvidence={onEvidence} />)}
   </div>
 }
 
@@ -95,7 +95,10 @@ function SnapshotSection({ snapshots, id, onEvidence, onPoint }) {
             <p><strong>{formatNumber(totals.remaining)} SP</strong> remaining of {formatNumber(totals.total)} SP</p>
             <div className="progress-track"><span style={{ width: `${totals.total ? 100 * totals.done / totals.total : 0}%` }} /></div>
             <small>{formatNumber(totals.done)} SP completed · {formatNumber(totals.refined)} SP refined · {backlog.length} team records</small>
-          </> : <p>{formatMetric(metric)}</p>}
+          </> : <>
+            <p>{formatMetric(metric)}</p>
+            {metric.id === 'work_in_progress' && <small>{metric.detail}</small>}
+          </>}
           {onEvidence && <button type="button" className="evidence-link screen-only" onClick={() => onEvidence(metric)}>View source evidence ↗</button>}
         </article>
       })}
@@ -381,7 +384,7 @@ export default function NewspaperIssue({
 
       <section id={`${id}-measures`} aria-label="Key measures">
         {primary.length > 0
-          ? <MetricStrip metrics={primary} comparison={comparison} period={period} scope={scope} onEvidence={openWeekly} />
+          ? <MetricStrip metrics={primary} comparison={comparison} period={period} scope={scope} showPrevious={role === 'TEAM'} onEvidence={openWeekly} />
           : <p className="empty-chart">No measures are available for this edition.</p>}
       </section>
 
@@ -400,7 +403,7 @@ export default function NewspaperIssue({
         </div>}
         {extras.length > 0 && <details className="issue-more" open={publication || undefined}>
           <summary>All measures <span>· {extras.length} additional</span></summary>
-          <MetricStrip metrics={extras} comparison={comparison} period={period} scope={scope} onEvidence={openWeekly} />
+          <MetricStrip metrics={extras} comparison={comparison} period={period} scope={scope} showPrevious={role === 'TEAM'} onEvidence={openWeekly} />
         </details>}
         {compareOpen && <ComparisonPanel comparison={edition.comparison} id={`${id}-comparison`} onClose={onCloseCompare} onEvidence={openComparison} />}
       </section>}
@@ -428,7 +431,7 @@ export default function NewspaperIssue({
 
           <section id={`${id}-measures`} aria-label="Key measures">
             {primary.length > 0
-              ? <MetricStrip metrics={primary} comparison={comparison} period={period} scope={scope} onEvidence={openWeekly} />
+              ? <MetricStrip metrics={primary} comparison={comparison} period={period} scope={scope} showPrevious={role === 'TEAM'} onEvidence={openWeekly} />
               : <p className="empty-chart">No measures are available for this edition.</p>}
           </section>
 
@@ -447,7 +450,7 @@ export default function NewspaperIssue({
             </div>}
             {extras.length > 0 && <details className="issue-more">
               <summary>All measures <span>· {extras.length} additional</span></summary>
-              <MetricStrip metrics={extras} comparison={comparison} period={period} scope={scope} onEvidence={openWeekly} />
+              <MetricStrip metrics={extras} comparison={comparison} period={period} scope={scope} showPrevious={role === 'TEAM'} onEvidence={openWeekly} />
             </details>}
             {compareOpen && <ComparisonPanel comparison={edition.comparison} id={`${id}-comparison`} onClose={onCloseCompare} onEvidence={openComparison} />}
           </section>}
